@@ -1,12 +1,20 @@
-class Counter:
-    def __init__(self):
-        self.count = 0
+from abc import ABC, abstractmethod
+import numpy as np
+import supervision as sv
 
-    def increment(self):
-        self.count += 1
 
-    def reset(self):
-        self.count = 0
+class BaseCounter(ABC):
+    
+    @abstractmethod
+    def update(self, detections: sv.Detections) -> int:
+        """
+        Update counter with new tracked detections.
+        
+        Returns:
+            Delta count (number of new items counted)
+        """
+        pass
 
-    def get_count(self):
-        return self.count
+    @abstractmethod
+    def annotate(self, frame: np.ndarray):
+        pass
