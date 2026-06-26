@@ -9,4 +9,6 @@ dependencies = [
     "pydantic>=2.13.4",
     "pyrealsense2>=2.58.2.10647",
     "pyyaml>=6.0.3",
+    "supervision>=0.29.1",
+    "ultralytics>=8.4.79",
 ]
