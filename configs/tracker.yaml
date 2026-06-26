@@ -1,0 +1,4 @@
+track_activation: 0.55
+lost_track_buffer: 15
+minimum_matching_threshold: 0.70
+frame_rate: 30

@@ -1,0 +1,10 @@
+mode: "line"  
+
+line:
+  start: [200, 360]
+  end: [1000, 360]
+  thickness: 3
+
+polygon:
+  points: [[180, 180], [500, 180], [500, 340], [180, 340]]
+  thickness: 2

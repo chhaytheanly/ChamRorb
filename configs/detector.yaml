@@ -1,0 +1,6 @@
+backend: "onnx" 
+model: "pyfarm_detection_v1"  
+task: "detect"  
+confidence: 0.60
+iou_threshold: 0.45
+img_size: 640
