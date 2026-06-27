@@ -1,0 +1,37 @@
+import yaml
+import supervision as sv
+import numpy as np
+from counter.base import BaseCounter
+from configs.schema import CounterConfig
+
+
+class LineCounter(BaseCounter):
+    
+    def __init__(self, config_path: str = "configs/counter.yaml"):
+        with open(config_path, 'r') as f:
+            cfg = CounterConfig(**yaml.safe_load(f))
+            
+        if not cfg.line:
+            raise ValueError("Line configuration missing in counter.yaml")
+        
+        start = sv.Point(*cfg.line.start)
+        end = sv.Point(*cfg.line.end)
+        
+        self.line_zone = sv.LineZone(start=start, end=end)
+        self.annotator = sv.LineZoneAnnotator(
+            thickness=cfg.line.thickness,
+            text_thickness=2,
+            text_scale=0.8,
+            color=sv.Color(0, 255, 255)
+        )
+        self.prev_count = 0
+
+    def update(self, detections: sv.Detections) -> int:
+        self.line_zone.trigger(detections=detections)
+        current_count = self.line_zone.in_count
+        delta = current_count - self.prev_count
+        self.prev_count = current_count
+        return delta
+
+    def annotate(self, frame: np.ndarray):
+        self.annotator.annotate(frame, self.line_zone)
