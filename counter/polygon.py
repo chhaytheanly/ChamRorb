@@ -32,3 +32,7 @@ class PolygonCounter(BaseCounter):
 
     def annotate(self, frame: np.ndarray):
         self.annotator.annotate(frame, self.zone)
+
+    def reset(self):
+        self.prev_count = 0
+        self.zone.reset()
