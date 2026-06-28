@@ -18,3 +18,6 @@ class ByteTrackWrapper:
 
     def update(self, detections: sv.Detections) -> sv.Detections:
         return self.tracker.update_with_detections(detections)
+    
+    def update_with_boxes(self, boxes: sv.Detections) -> sv.Detections:
+        return self.tracker.update_with_boxes(boxes)
