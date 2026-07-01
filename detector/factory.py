@@ -1,27 +1,36 @@
-import yaml
 from pathlib import Path
+from typing import Union
+
+import yaml
 
 from configs.schema import DetectorConfig
 from detector.detector import Detector
 from detector.engine.ultralytics import UltralyticsEngine
 
 
-def build_detector(config_path: str = "configs/detector.yaml"):
+def build_detector(config: Union[str, DetectorConfig] = "configs/detector.yaml") -> Detector:
 
-    with open(config_path, "r") as f:
-        raw = yaml.safe_load(f)
-
-    cfg = DetectorConfig(**raw)
+    if isinstance(config, DetectorConfig):
+        cfg = config
+    else:
+        with open(config, "r") as f:
+            raw = yaml.safe_load(f)
+        cfg = DetectorConfig(**raw)
 
     model_path = Path("models") / cfg.model
 
     if not model_path.exists():
-        raise FileNotFoundError(model_path)
+        raise FileNotFoundError(
+            f"Model not found: {model_path}"
+        )
 
     engine = UltralyticsEngine(
         model_path=str(model_path),
         confidence=cfg.confidence,
         iou_threshold=cfg.iou_threshold,
+        img_size=cfg.img_size,
     )
 
-    return Detector(cfg, engine)
+    detector = Detector(cfg, engine)
+
+    return detector

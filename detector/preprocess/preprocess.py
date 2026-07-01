@@ -20,17 +20,12 @@ class Preprocessor:
 
     def process(self, frame: np.ndarray) -> np.ndarray:
 
-        frame = frame.copy()
-
         if self.use_grayscale:
-            frame = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-            frame = cv2.cvtColor(frame, cv2.COLOR_GRAY2BGR)
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            frame = cv2.merge([gray, gray, gray])
 
         if self.use_downscale:
             h, w = frame.shape[:2]
-            frame = cv2.resize(frame, (w // 2, h // 2))
-
-        if self.img_size > 0:
-            frame = cv2.resize(frame, (self.img_size, self.img_size))
+            frame = cv2.resize(frame, (w // 2, h // 2), interpolation=cv2.INTER_LINEAR)
 
         return frame

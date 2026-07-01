@@ -1,4 +1,4 @@
-model: "pyfarm_detection_v1.onnx"   # or .engine
+model: "pyfarm_detection_v1.onnx" 
 device: "cuda:0"
 
 task: "detect"
@@ -8,9 +8,7 @@ iou_threshold: 0.45
 img_size: 1024
 max_det: 300
 
-infer_width: 0
-infer_every: 1
-min_area: 300
+min_area: 100
 max_aspect: 4.0
 
 use_grayscale: false

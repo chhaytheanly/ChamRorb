@@ -8,9 +8,13 @@ class UltralyticsEngine(BaseEngine):
         self.model = YOLO(model_path)
         self.conf = kwargs.get("confidence", 0.6)
         self.iou = kwargs.get("iou_threshold", 0.45)
+        self.img_size = kwargs.get("img_size", 0)
 
     def infer(self, frame):
-        r = self.model.predict(frame, conf=self.conf, iou=self.iou, verbose=False)[0]
+        kwargs = dict(conf=self.conf, iou=self.iou, verbose=False)
+        if self.img_size > 0:
+            kwargs["imgsz"] = self.img_size
+        r = self.model.predict(frame, **kwargs)[0]
 
         if r.boxes is None:
             return [], [], []

@@ -1,3 +1,5 @@
+import time
+
 import cv2
 import numpy as np
 import supervision as sv
@@ -26,9 +28,10 @@ class Detector:
             max_aspect=cfg.max_aspect,
         )
 
+        self.img_size = cfg.img_size
         self.infer_width = getattr(cfg, "infer_width", 0)
 
-    def predict(self, frame: np.ndarray) -> sv.Detections:
+    def predict(self, frame: np.ndarray) -> tuple[sv.Detections, float]:
         scale = 1.0
         if self.infer_width > 0 and frame.shape[1] > self.infer_width:
             scale = self.infer_width / frame.shape[1]
@@ -36,11 +39,14 @@ class Detector:
             frame = cv2.resize(frame, (self.infer_width, h), interpolation=cv2.INTER_AREA)
 
         frame = self.pre.process(frame)
+
+        t0 = time.perf_counter()
         xyxy, conf, cls = self.engine.infer(frame)
+        inference_time_ms = (time.perf_counter() - t0) * 1000
 
         detections = self.post.process(xyxy, conf, cls)
 
         if scale != 1.0:
             detections.xyxy = detections.xyxy / scale
 
-        return detections
+        return detections, inference_time_ms

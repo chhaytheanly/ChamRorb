@@ -53,9 +53,20 @@ class ZoneCounter(BaseCounter):
                         "first_frame": self.frame_count,
                         "entered_frame": None,
                         "last_seen": self.frame_count,
+                        "inside_zone": inside,
+                        "cx": cx,
+                        "cy": cy,
+                        "x1": int(x1), "y1": int(y1), "x2": int(x2), "y2": int(y2),
                     }
                 else:
                     self.tracked_objects[track_id]["last_seen"] = self.frame_count
+                    self.tracked_objects[track_id]["inside_zone"] = inside
+                    self.tracked_objects[track_id]["cx"] = cx
+                    self.tracked_objects[track_id]["cy"] = cy
+                    self.tracked_objects[track_id]["x1"] = int(x1)
+                    self.tracked_objects[track_id]["y1"] = int(y1)
+                    self.tracked_objects[track_id]["x2"] = int(x2)
+                    self.tracked_objects[track_id]["y2"] = int(y2)
 
                 state = self.tracked_objects[track_id]["state"]
 
@@ -88,11 +99,18 @@ class ZoneCounter(BaseCounter):
         cv2.putText(frame, "COUNT ZONE", tuple(self.zone[0]), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
 
         for tid, obj in self.tracked_objects.items():
-            if obj["state"] != "counted":
-                cv2.putText(
-                    frame, obj["state"], (10, 250 + tid * 20),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 0), 1,
-                )
+            x1, y1, x2, y2 = obj["x1"], obj["y1"], obj["x2"], obj["y2"]
+            cx, cy = obj["cx"], obj["cy"]
+            inside = obj["inside_zone"]
+            state = obj["state"]
+            center_color = (0, 255, 0) if inside else (0, 0, 255)
+
+            cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
+            cv2.circle(frame, (cx, cy), 5, center_color, -1)
+            cv2.putText(frame, f"ID:{tid}", (x1, y1 - 10),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
+            cv2.putText(frame, state, (cx - 20, cy + 20),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, center_color, 2)
 
     def reset(self):
         self.total_count = 0

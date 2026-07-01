@@ -71,21 +71,31 @@ class RealSenseCamera:
         try:
             frameset = self.pipeline.wait_for_frames(timeout_ms=5000)
         except RuntimeError:
-            logger.warning("Frame timeout — camera may be disconnected.")
+            logger.warning("Frame timeout - camera may be disconnected.")
             return None
+
+        latest = frameset.get_color_frame()
 
         while True:
             try:
-                queued = self.pipeline.poll_for_frames()
-                frameset = queued
+                polled = self.pipeline.poll_for_frames()
             except RuntimeError:
                 break
+            if isinstance(polled, tuple):
+                ok, queued = polled
+            else:
+                queued = polled
+                ok = bool(queued)
+            if not ok:
+                break
+            color = queued.get_color_frame()
+            if color:
+                latest = color
 
-        color_frame = frameset.get_color_frame()
-        if not color_frame:
+        if not latest:
             return None
 
-        return np.asanyarray(color_frame.get_data())
+        return np.asanyarray(latest.get_data())
 
     def stop(self):
         self.pipeline.stop()
