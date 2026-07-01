@@ -1,6 +1,5 @@
 from pydantic import BaseModel, Field
-from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional
+from typing import List, Literal, Optional
 
 
 class CameraConfig(BaseModel):
@@ -8,12 +7,14 @@ class CameraConfig(BaseModel):
     height: int = 720
     fps: int = 30
     auto_exposure: bool = True
+    auto_white_balance: bool = True
+    exposure: Optional[float] = None
+    gain: Optional[float] = None
     warmup_frames: int = 15
 
-class DetectorConfig(BaseModel):
-    backend: Literal["onnx", "tensorrt", "rt-detr", "pytorch"] = "onnx"
 
-    model: str = "pyfarm_detection_v1"
+class DetectorConfig(BaseModel):
+    model: str = "pyfarm_detection_v1.onnx"
     device: str = "cuda:0"
 
     task: Literal["detect", "obb"] = "detect"
@@ -21,21 +22,23 @@ class DetectorConfig(BaseModel):
     confidence: float = Field(default=0.60, ge=0.0, le=1.0)
     iou_threshold: float = Field(default=0.45, ge=0.0, le=1.0)
 
-    img_size: int = 1024 # or 640, depending on the model
+    img_size: int = 1024
     max_det: int = 300
+
+    infer_width: int = 0
+    infer_every: int = 1
+    min_area: float = 300
+    max_aspect: float = 4.0
 
     use_grayscale: bool = False
     use_downscale: bool = False
 
     enable_tiling: bool = False
     tile_overlap_ratio: float = 0.20
-    tile_soft_nms: bool = True
-    tile_soft_nms_sigma: float = 0.5
 
     tta_enabled: bool = False
     multi_scale: bool = False
-    multi_scale_scales: list[float] = [0.5, 0.75, 1.0, 1.25]
-    calibration_temperature: float = 1.0
+
 
 class TrackerConfig(BaseModel):
     track_activation: float = 0.55
@@ -56,6 +59,7 @@ class PolygonConfig(BaseModel):
 
 
 class CounterConfig(BaseModel):
-    mode: Literal["line", "polygon"] = "line"
+    mode: Literal["line", "polygon", "zone"] = "zone"
+    min_track_frames: int = 3
     line: Optional[LineConfig] = None
     polygon: Optional[PolygonConfig] = None

@@ -1,4 +1,5 @@
-mode: "line"  
+mode: "zone"
+min_track_frames: 3
 
 line:
   start: [200, 360]

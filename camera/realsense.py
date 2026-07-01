@@ -1,17 +1,29 @@
-import pyrealsense2 as rs
-import numpy as np
-import yaml
 from typing import Optional
-from utils.logger import setup_logger
+
+import numpy as np
+import pyrealsense2 as rs
+import yaml
+
 from configs.schema import CameraConfig
+from utils.logger import setup_logger
 
 logger = setup_logger("camera")
 
+
+def set_sensor_option(sensor: rs.sensor, option: rs.option, value: float | bool) -> None:
+    if not sensor.supports(option):
+        return
+    try:
+        sensor.set_option(option, float(value))
+    except RuntimeError as exc:
+        logger.warning("Camera option skipped: %s=%s (%s)", option, value, exc)
+
+
 class RealSenseCamera:
     def __init__(self, config_path: str = "configs/camera.yaml"):
-        with open(config_path, 'r') as f:
+        with open(config_path) as f:
             self.cfg = CameraConfig(**yaml.safe_load(f))
-        
+
         self.pipeline = rs.pipeline()
         self.config = rs.config()
         self.config.enable_stream(
@@ -19,39 +31,60 @@ class RealSenseCamera:
             self.cfg.width,
             self.cfg.height,
             rs.format.bgr8,
-            self.cfg.fps
+            self.cfg.fps,
         )
+
+    def _configure_color_sensor(self, profile: rs.pipeline_profile) -> None:
+        device = profile.get_device()
+        color_sensor = None
+        for sensor in device.query_sensors():
+            if sensor.get_info(rs.camera_info.name).lower().find("rgb") >= 0:
+                color_sensor = sensor
+                break
+        if color_sensor is None:
+            return
+
+        set_sensor_option(color_sensor, rs.option.enable_auto_exposure, self.cfg.auto_exposure)
+        set_sensor_option(color_sensor, rs.option.enable_auto_white_balance, self.cfg.auto_white_balance)
+
+        if not self.cfg.auto_exposure and self.cfg.exposure is not None:
+            set_sensor_option(color_sensor, rs.option.exposure, self.cfg.exposure)
+        if self.cfg.gain is not None:
+            set_sensor_option(color_sensor, rs.option.gain, self.cfg.gain)
 
     def start(self):
         logger.info(
-            f"Starting RealSense D455 @ {self.cfg.width}x{self.cfg.height} "
-            f"{self.cfg.fps}fps"
+            "Starting RealSense @ %dx%d %dfps",
+            self.cfg.width,
+            self.cfg.height,
+            self.cfg.fps,
         )
-        self.pipeline.start(self.config)
+        profile = self.pipeline.start(self.config)
+        self._configure_color_sensor(profile)
 
-        for _ in range(self.cfg.warmup_frames):
+        for _ in range(max(0, self.cfg.warmup_frames)):
             self.pipeline.wait_for_frames()
-        
+
         logger.info("Camera warmed up and streaming.")
 
     def get_frame(self) -> Optional[np.ndarray]:
         try:
             frameset = self.pipeline.wait_for_frames(timeout_ms=5000)
         except RuntimeError:
-            logger.warning("Frame timeout! Camera might be disconnected or lagging.")
+            logger.warning("Frame timeout — camera may be disconnected.")
             return None
 
         while True:
             try:
-                newer_frameset = self.pipeline.poll_for_frames()
-                frameset = newer_frameset
+                queued = self.pipeline.poll_for_frames()
+                frameset = queued
             except RuntimeError:
                 break
 
         color_frame = frameset.get_color_frame()
         if not color_frame:
             return None
-            
+
         return np.asanyarray(color_frame.get_data())
 
     def stop(self):

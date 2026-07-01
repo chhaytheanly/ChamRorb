@@ -2,4 +2,7 @@ width: 1280
 height: 720
 fps: 30
 auto_exposure: true
+auto_white_balance: true
+exposure: null
+gain: null
 warmup_frames: 15
