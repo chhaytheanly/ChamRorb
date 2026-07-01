@@ -12,7 +12,7 @@ from counter.polygon import PolygonCounter
 from detector.factory import build_detector
 from trackers.byte_track import ByteTrackWrapper
 from utils.logger import setup_logger
-
+from utils.fps import FPSCounter
 
 def load_config(path: str, schema_class):
     with open(path) as f:
