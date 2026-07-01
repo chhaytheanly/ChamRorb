@@ -25,7 +25,7 @@ def main():
     args = parser.parse_args()
 
     logger = setup_logger("app")
-    logger.info("=== Starting Fastener Edge Application (Phase 1) ===")
+    logger.info("Starting Fastener Edge Application")
 
     det_cfg = load_config("configs/detector.yaml", DetectorConfig)
     trk_cfg = load_config("configs/tracker.yaml", TrackerConfig)

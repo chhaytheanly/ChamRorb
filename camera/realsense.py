@@ -1,14 +1,13 @@
 import pyrealsense2 as rs
 import numpy as np
 import yaml
+from typing import Optional
 from utils.logger import setup_logger
 from configs.schema import CameraConfig
 
 logger = setup_logger("camera")
 
-
 class RealSenseCamera:
-
     def __init__(self, config_path: str = "configs/camera.yaml"):
         with open(config_path, 'r') as f:
             self.cfg = CameraConfig(**yaml.safe_load(f))
@@ -35,17 +34,19 @@ class RealSenseCamera:
         
         logger.info("Camera warmed up and streaming.")
 
-    def get_frame(self) -> np.ndarray | None:
-
-        frameset = self.pipeline.wait_for_frames(timeout_ms=5000)
-        if not frameset:
+    def get_frame(self) -> Optional[np.ndarray]:
+        try:
+            frameset = self.pipeline.wait_for_frames(timeout_ms=5000)
+        except RuntimeError:
+            logger.warning("Frame timeout! Camera might be disconnected or lagging.")
             return None
 
         while True:
-            newer_frameset = self.pipeline.poll_for_frames()
-            if not newer_frameset:
+            try:
+                newer_frameset = self.pipeline.poll_for_frames()
+                frameset = newer_frameset
+            except RuntimeError:
                 break
-            frameset = newer_frameset
 
         color_frame = frameset.get_color_frame()
         if not color_frame:

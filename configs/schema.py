@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
-from typing import List, Literal, Optional
+from pathlib import Path
+from typing import Any, Dict, List, Literal, Optional
 
 
 class CameraConfig(BaseModel):
@@ -9,14 +10,32 @@ class CameraConfig(BaseModel):
     auto_exposure: bool = True
     warmup_frames: int = 15
 
-
 class DetectorConfig(BaseModel):
-    backend: Literal["onnx", "pytorch"] = "onnx"
-    model: str = "pyfarm_detection_v1"
-    task: Literal["detect", "obb"] = "detect"
-    confidence: float = Field(ge=0.0, le=1.0, default=0.60)
-    img_size: int = 640
+    backend: Literal["onnx", "tensorrt", "rt-detr", "pytorch"] = "onnx"
 
+    model: str = "pyfarm_detection_v1"
+    device: str = "cuda:0"
+
+    task: Literal["detect", "obb"] = "detect"
+
+    confidence: float = Field(default=0.60, ge=0.0, le=1.0)
+    iou_threshold: float = Field(default=0.45, ge=0.0, le=1.0)
+
+    img_size: int = 1024 # or 640, depending on the model
+    max_det: int = 300
+
+    use_grayscale: bool = False
+    use_downscale: bool = False
+
+    enable_tiling: bool = False
+    tile_overlap_ratio: float = 0.20
+    tile_soft_nms: bool = True
+    tile_soft_nms_sigma: float = 0.5
+
+    tta_enabled: bool = False
+    multi_scale: bool = False
+    multi_scale_scales: list[float] = [0.5, 0.75, 1.0, 1.25]
+    calibration_temperature: float = 1.0
 
 class TrackerConfig(BaseModel):
     track_activation: float = 0.55
