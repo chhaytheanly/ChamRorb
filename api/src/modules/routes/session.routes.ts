@@ -21,8 +21,7 @@ router.post("/stop", async (req, res) => {
   try {
     const { sessionId } = req.body;
     const session = await SessionService.stopSession(sessionId);
-    
-    // Alert the Python engine that a session stopped
+
     await RedisService.publishSessionStopped(sessionId);
     
     res.json(session);
