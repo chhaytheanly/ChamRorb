@@ -9,7 +9,6 @@ router.post("/start", async (req, res) => {
     const { name, operator } = req.body;
     const session = await SessionService.createSession(name, operator);
     
-    // Alert the Python engine that a session started
     await RedisService.publishSessionStarted(session.id, session.name);
     
     res.json(session);
