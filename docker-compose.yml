@@ -1,4 +1,4 @@
-version '3.8'
+version: '3.8'
 
 services:
   postgres:
@@ -10,9 +10,9 @@ services:
       POSTGRES_DB: pyfarm
     ports:
       - "5432:5432"
-
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
 
   pgadmin:
     image: dpage/pgadmin4
@@ -26,6 +26,7 @@ services:
       - postgres
     volumes:
       - pgadmin_data:/var/lib/pgadmin
+    restart: unless-stopped
 
 volumes:
   postgres_data:
