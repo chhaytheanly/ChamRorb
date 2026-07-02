@@ -6,6 +6,8 @@ import supervision as sv
 
 from configs.schema import CounterConfig
 from counter.base import BaseCounter
+import time
+from state.runtime import RuntimeState
 
 
 class ZoneCounter(BaseCounter):
@@ -77,9 +79,23 @@ class ZoneCounter(BaseCounter):
                     entered = self.tracked_objects[track_id].get("entered_frame") or self.frame_count
                     duration = self.frame_count - entered
                     if duration >= self.min_track_frames:
-                        self.total_count += 1
-                        delta += 1
-                        self.tracked_objects[track_id]["state"] = "counted"
+                        state_mgr = RuntimeState()
+                        if state_mgr.running and state_mgr.active_session_id:
+                            self.total_count += 1
+                            delta += 1
+                            self.tracked_objects[track_id]["state"] = "counted"
+                            
+                            if hasattr(self, 'publisher') and self.publisher:
+                                self.publisher.publish_count(
+                                    session_id=state_mgr.active_session_id,
+                                    count=1,
+                                    track_id=track_id,
+                                    timestamp=time.time()
+                                )
+                        else:
+                            # Not in an active session, reset state
+                            self.tracked_objects[track_id]["state"] = "outside"
+                            self.tracked_objects[track_id]["entered_frame"] = None
                     else:
                         self.tracked_objects[track_id]["state"] = "outside"
                         self.tracked_objects[track_id]["entered_frame"] = None

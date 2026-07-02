@@ -13,6 +13,8 @@ from counter.zone import ZoneCounter
 from detector.factory import build_detector
 from trackers.byte_track import ByteTrackWrapper
 from utils.logger import setup_logger
+from state.runtime import RuntimeState
+from events.publisher import RedisPublisher
 
 def load_config(path: str, schema_class):
     with open(path) as f:
@@ -85,6 +87,12 @@ def main():
     else:
         raise ValueError(f"Unsupported counter mode: {cnt_cfg.mode}")
 
+    runtime = RuntimeState()
+    publisher = RedisPublisher()
+    
+    if hasattr(counter, 'publisher') is False:
+        counter.publisher = publisher
+
     Path("storage").mkdir(exist_ok=True)
 
     frame_count = 0
@@ -112,6 +120,12 @@ def main():
             if dt > 0:
                 current_fps = 1.0 / dt
                 fps = current_fps if fps == 0.0 else (fps * 0.9 + current_fps * 0.1)
+                
+            runtime.fps = fps
+            runtime.camera_connected = True
+            
+            if frame_count % 50 == 0:
+                publisher.publish_health(fps=fps, camera_connected=True)
 
             run_inference = frame_count % max(1, det_cfg.infer_every) == 0
             if run_inference:
@@ -144,6 +158,10 @@ def main():
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
             cv2.putText(frame, f"Det: {raw_det_count}/{filtered_det_count}", (20, 180),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
+            
+            session_text = f"Session: {runtime.session_name}" if runtime.running else "Session: PAUSED"
+            cv2.putText(frame, session_text, (20, 210),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
 
             if not args.headless:
                 cv2.imshow("Jetson Fastener Counter", frame)
