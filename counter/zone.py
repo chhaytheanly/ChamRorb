@@ -1,13 +1,11 @@
 import yaml
-
+import time
 import cv2
 import numpy as np
 import supervision as sv
-
+from state.runtime import RuntimeState
 from configs.schema import CounterConfig
 from counter.base import BaseCounter
-import time
-from state.runtime import RuntimeState
 
 
 class ZoneCounter(BaseCounter):
@@ -93,7 +91,6 @@ class ZoneCounter(BaseCounter):
                                     timestamp=time.time()
                                 )
                         else:
-                            # Not in an active session, reset state
                             self.tracked_objects[track_id]["state"] = "outside"
                             self.tracked_objects[track_id]["entered_frame"] = None
                     else:
