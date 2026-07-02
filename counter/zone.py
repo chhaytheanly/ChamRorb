@@ -94,23 +94,42 @@ class ZoneCounter(BaseCounter):
 
         return delta
 
-    def annotate(self, frame: np.ndarray):
+    def annotate(self, frame: np.ndarray, tracks: sv.Detections = None):
         cv2.polylines(frame, [self.zone.reshape((-1, 1, 2))], True, (0, 255, 255), self.thickness)
         cv2.putText(frame, "COUNT ZONE", tuple(self.zone[0]), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
 
-        for tid, obj in self.tracked_objects.items():
-            x1, y1, x2, y2 = obj["x1"], obj["y1"], obj["x2"], obj["y2"]
-            cx, cy = obj["cx"], obj["cy"]
-            inside = obj["inside_zone"]
-            state = obj["state"]
-            center_color = (0, 255, 0) if inside else (0, 0, 255)
+        if tracks is not None:
+            if len(tracks) > 0:
+                for idx in range(len(tracks.xyxy)):
+                    x1, y1, x2, y2 = tracks.xyxy[idx]
+                    cx = int((x1 + x2) / 2)
+                    cy = int((y1 + y2) / 2)
+                    inside = self._point_in_zone((cx, cy))
+                    center_color = (0, 255, 0) if inside else (0, 0, 255)
+                    track_id = int(tracks.tracker_id[idx]) if tracks.tracker_id is not None else -1
 
-            cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
-            cv2.circle(frame, (cx, cy), 5, center_color, -1)
-            cv2.putText(frame, f"ID:{tid}", (x1, y1 - 10),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
-            cv2.putText(frame, state, (cx - 20, cy + 20),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, center_color, 2)
+                    cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
+                    cv2.circle(frame, (cx, cy), 5, center_color, -1)
+                    if track_id >= 0:
+                        cv2.putText(frame, f"ID:{track_id}", (int(x1), int(y1) - 10),
+                                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
+                    state = self.tracked_objects.get(track_id, {}).get("state", "unknown") if track_id >= 0 else ""
+                    cv2.putText(frame, state, (cx - 20, cy + 20),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.5, center_color, 2)
+        else:
+            for tid, obj in self.tracked_objects.items():
+                x1, y1, x2, y2 = obj["x1"], obj["y1"], obj["x2"], obj["y2"]
+                cx, cy = obj["cx"], obj["cy"]
+                inside = obj["inside_zone"]
+                state = obj["state"]
+                center_color = (0, 255, 0) if inside else (0, 0, 255)
+
+                cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
+                cv2.circle(frame, (cx, cy), 5, center_color, -1)
+                cv2.putText(frame, f"ID:{tid}", (x1, y1 - 10),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
+                cv2.putText(frame, state, (cx - 20, cy + 20),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, center_color, 2)
 
     def reset(self):
         self.total_count = 0

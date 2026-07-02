@@ -9,10 +9,10 @@ import yaml
 from configs.schema import CounterConfig, DetectorConfig, TrackerConfig
 from counter.line import LineCounter
 from counter.polygon import PolygonCounter
+from counter.zone import ZoneCounter
 from detector.factory import build_detector
 from trackers.byte_track import ByteTrackWrapper
 from utils.logger import setup_logger
-from utils.fps import FPSCounter
 
 def load_config(path: str, schema_class):
     with open(path) as f:
@@ -78,6 +78,12 @@ def main():
         if not cnt_cfg.polygon:
             raise ValueError("Polygon config missing in counter.yaml")
         counter = PolygonCounter("configs/counter.yaml")
+    elif cnt_cfg.mode == "zone":
+        if not cnt_cfg.polygon:
+            raise ValueError("Polygon config missing in counter.yaml")
+        counter = ZoneCounter("configs/counter.yaml")
+    else:
+        raise ValueError(f"Unsupported counter mode: {cnt_cfg.mode}")
 
     Path("storage").mkdir(exist_ok=True)
 
@@ -87,17 +93,8 @@ def main():
     filtered_det_count = 0
     last_tracks = sv.Detections.empty()
 
-    total_count = 0
-    tracked_objects: dict[int, dict] = {}
     last_tick = time.perf_counter()
     fps = 0.0
-
-    if cnt_cfg.mode == "zone":
-        if not cnt_cfg.polygon:
-            raise ValueError("Polygon config missing in counter.yaml")
-        zone = zone_override if zone_override is not None else np.array(cnt_cfg.polygon.points, dtype=np.int32)
-        min_track_frames = cnt_cfg.min_track_frames
-        logger.info("Zone counter mode | zone=%s min_track_frames=%d", zone.tolist(), min_track_frames)
 
     logger.info("Inference loop started. Headless=%s", args.headless)
     logger.info("Press 'q' to quit, 'r' to reset count (GUI mode)")
@@ -118,85 +115,30 @@ def main():
 
             run_inference = frame_count % max(1, det_cfg.infer_every) == 0
             if run_inference:
-                detections, last_inference_ms = detector.predict(frame)
-                raw_det_count = len(detections)
-                tracks = tracker.update(detections)
+                raw_detections, last_inference_ms = detector.predict(frame)
+                raw_det_count = len(raw_detections)
+                tracks = tracker.update(raw_detections)
                 filtered_det_count = len(tracks)
                 last_tracks = tracks
             else:
                 tracks = last_tracks
 
-            if cnt_cfg.mode == "line" or cnt_cfg.mode == "polygon":
+            if cnt_cfg.mode == "zone":
+                counter.update(tracks)
+                counter.annotate(frame, tracks)
+                total = getattr(counter, "total_count", 0)
+            elif cnt_cfg.mode in ["line", "polygon"]:
                 counter.update(tracks)
                 counter.annotate(frame)
                 total = getattr(counter, "total_count", 0)
             else:
-                cv2.polylines(frame, [zone.reshape((-1, 1, 2))], True, (0, 255, 255), 2)
-                cv2.putText(frame, "COUNT ZONE", tuple(zone[0]),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
-
-                current_track_ids: set[int] = set()
-
-                if len(tracks) > 0:
-                    for idx in range(len(tracks.xyxy)):
-                        x1, y1, x2, y2 = tracks.xyxy[idx]
-                        track_id = int(tracks.tracker_id[idx])
-                        current_track_ids.add(track_id)
-
-                        cx = int((x1 + x2) / 2)
-                        cy = int((y1 + y2) / 2)
-                        inside_zone = point_in_zone((cx, cy), zone)
-
-                        if track_id not in tracked_objects:
-                            tracked_objects[track_id] = {
-                                "state": "outside",
-                                "first_frame": frame_count,
-                                "entered_frame": None,
-                                "last_seen": frame_count,
-                            }
-                        else:
-                            tracked_objects[track_id]["last_seen"] = frame_count
-
-                        state = tracked_objects[track_id]["state"]
-
-                        if state == "outside" and inside_zone:
-                            tracked_objects[track_id]["state"] = "inside"
-                            tracked_objects[track_id]["entered_frame"] = frame_count
-                        elif state == "inside" and not inside_zone:
-                            entered_frame = tracked_objects[track_id].get("entered_frame") or frame_count
-                            duration = frame_count - entered_frame
-                            if duration >= min_track_frames:
-                                total_count += 1
-                                tracked_objects[track_id]["state"] = "counted"
-                                logger.info("COUNTED Track=%d Total=%d Duration=%d", track_id, total_count, duration)
-                            else:
-                                tracked_objects[track_id]["state"] = "outside"
-                                tracked_objects[track_id]["entered_frame"] = None
-
-                        cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
-
-                        center_color = (0, 255, 0) if inside_zone else (0, 0, 255)
-                        cv2.circle(frame, (cx, cy), 5, center_color, -1)
-                        cv2.putText(frame, f"ID:{track_id}", (int(x1), int(y1) - 10),
-                                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
-                        cv2.putText(frame, tracked_objects[track_id]["state"], (cx - 20, cy + 20),
-                                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, center_color, 2)
-
-                for tid in list(tracked_objects.keys()):
-                    missing = frame_count - tracked_objects[tid].get("last_seen", frame_count)
-                    if tid not in current_track_ids and (
-                        tracked_objects[tid]["state"] == "counted"
-                        or missing > trk_cfg.lost_track_buffer * 2
-                    ):
-                        del tracked_objects[tid]
-
-                total = total_count
+                total = 0
 
             cv2.putText(frame, f"Count: {total}", (20, 50),
                         cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 255, 0), 3)
             cv2.putText(frame, f"Infer: {last_inference_ms:.1f} ms", (20, 90),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
-            cv2.putText(frame, f"Tracks: {len(current_track_ids) if cnt_cfg.mode == 'zone' and len(tracks) > 0 else 0}", (20, 120),
+            cv2.putText(frame, f"Tracks: {len(tracks)}", (20, 120),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
             cv2.putText(frame, f"FPS: {fps:.1f}", (20, 150),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
@@ -209,10 +151,7 @@ def main():
                 if key == ord("q"):
                     break
                 elif key == ord("r"):
-                    total_count = 0
-                    tracked_objects.clear()
-                    if cnt_cfg.mode != "zone":
-                        counter.reset()
+                    counter.reset()
                     logger.info("Counter reset")
             else:
                 if frame_count % 150 == 0:
