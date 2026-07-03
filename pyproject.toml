@@ -12,5 +12,6 @@ dependencies = [
     "pyyaml>=6.0.3",
     "redis>=8.0.1",
     "supervision>=0.29.1",
+    "trackers>=2.5.0",
     "ultralytics>=8.4.79",
 ]
