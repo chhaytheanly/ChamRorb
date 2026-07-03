@@ -7,15 +7,37 @@ class CameraConfig(BaseModel):
     height: int = 720
     fps: int = 30
     auto_exposure: bool = True
+    auto_white_balance: bool = True
+    exposure: Optional[float] = None
+    gain: Optional[float] = None
     warmup_frames: int = 15
 
 
 class DetectorConfig(BaseModel):
-    backend: Literal["onnx", "pytorch"] = "onnx"
-    model: str = "pyfarm_detection_v1"
+    model: str = "pyfarm_detection_v1.onnx"
+    device: str = "cuda:0"
+
     task: Literal["detect", "obb"] = "detect"
-    confidence: float = Field(ge=0.0, le=1.0, default=0.60)
-    img_size: int = 640
+
+    confidence: float = Field(default=0.60, ge=0.0, le=1.0)
+    iou_threshold: float = Field(default=0.45, ge=0.0, le=1.0)
+
+    img_size: int = 1024
+    max_det: int = 300
+
+    infer_width: int = 0
+    infer_every: int = 1
+    min_area: float = 300
+    max_aspect: float = 4.0
+
+    use_grayscale: bool = False
+    use_downscale: bool = False
+
+    enable_tiling: bool = False
+    tile_overlap_ratio: float = 0.20
+
+    tta_enabled: bool = False
+    multi_scale: bool = False
 
 
 class TrackerConfig(BaseModel):
@@ -37,6 +59,7 @@ class PolygonConfig(BaseModel):
 
 
 class CounterConfig(BaseModel):
-    mode: Literal["line", "polygon"] = "line"
+    mode: Literal["line", "polygon", "zone"] = "zone"
+    min_track_frames: int = 3
     line: Optional[LineConfig] = None
     polygon: Optional[PolygonConfig] = None

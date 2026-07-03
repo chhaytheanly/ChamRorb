@@ -1,11 +1,18 @@
 import logging
-import sys 
+import sys
+
+from utils.color import color
+
 
 def setup_logger(name="PyFarm"):
     logger = logging.getLogger(name)
     if not logger.handlers:
         logger.setLevel(logging.INFO)
         handler = logging.StreamHandler(sys.stdout)
-        handler.setFormatter(logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s'))
+        if sys.stdout.isatty():
+            fmt = f"{color.OKBLUE}%(asctime)s - %(name)s - %(levelname)s - %(message)s{color.ENDC}"
+        else:
+            fmt = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+        handler.setFormatter(logging.Formatter(fmt))
         logger.addHandler(handler)
     return logger

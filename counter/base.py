@@ -18,3 +18,6 @@ class BaseCounter(ABC):
     @abstractmethod
     def annotate(self, frame: np.ndarray):
         pass
+
+    def reset(self):
+        pass

@@ -1,27 +1,36 @@
-import yaml
 from pathlib import Path
-from detector.onnx_engine import ONNXEngine
-from detector.rt_detr_engine import RTDETREngine
-from detector.tensorrt_engine import TensorRTEngine
+from typing import Union
 
-def build_detector(config_path: str = "configs/detector.yaml"):
-    with open(config_path, 'r') as f:
-        cfg = yaml.safe_load(f)
+import yaml
 
-    model_type = cfg.get("model_type", "onnx").lower()
-    model_path = cfg.get("model_path")
-    img_size = cfg.get("img_size", 640)
-    conf_threshold = cfg.get("conf_threshold", 0.5)
-    iou_threshold = cfg.get("iou_threshold", 0.5)
+from configs.schema import DetectorConfig
+from detector.detector import Detector
+from detector.engine.ultralytics import UltralyticsEngine
 
-    if not model_path:
-        raise ValueError("Model path must be specified in the config.")
 
-    if model_type == "onnx":
-        return ONNXEngine(model_path=model_path, img_size=img_size, conf_threshold=conf_threshold, iou_threshold=iou_threshold)
-    elif model_type == "tensorrt":
-        return TensorRTEngine(model_path=model_path, img_size=img_size, conf_threshold=conf_threshold, iou_threshold=iou_threshold)
-    elif model_type == "rt-detr":
-        return RTDETREngine(model_path=model_path, img_size=img_size, conf_threshold=conf_threshold, iou_threshold=iou_threshold)
+def build_detector(config: Union[str, DetectorConfig] = "configs/detector.yaml") -> Detector:
+
+    if isinstance(config, DetectorConfig):
+        cfg = config
     else:
-        raise ValueError(f"Unsupported model type: {model_type}. Supported types are: onnx, tensorrt, rt-detr.")
+        with open(config, "r") as f:
+            raw = yaml.safe_load(f)
+        cfg = DetectorConfig(**raw)
+
+    model_path = Path("models") / cfg.model
+
+    if not model_path.exists():
+        raise FileNotFoundError(
+            f"Model not found: {model_path}"
+        )
+
+    engine = UltralyticsEngine(
+        model_path=str(model_path),
+        confidence=cfg.confidence,
+        iou_threshold=cfg.iou_threshold,
+        img_size=cfg.img_size,
+    )
+
+    detector = Detector(cfg, engine)
+
+    return detector

@@ -1,9 +1,10 @@
-from abc import ABC, abstractmethod 
+from abc import ABC, abstractmethod
 import numpy as np
 import supervision as sv
 
-class Detector(ABC):
+
+class BaseDetector(ABC):
 
     @abstractmethod
-    def detect(self, frame: np.ndarray) -> sv.Detections:
-        pass 
+    def predict(self, frame: np.ndarray) -> tuple[sv.Detections, float]:
+        pass

@@ -1,4 +1,5 @@
-mode: "line"  
+mode: "zone"
+min_track_frames: 3
 
 line:
   start: [200, 360]
@@ -6,5 +7,5 @@ line:
   thickness: 3
 
 polygon:
-  points: [[180, 180], [500, 180], [500, 340], [180, 340]]
+  points: [[100, 150], [1180, 150], [1180, 570], [100, 570]]
   thickness: 2
