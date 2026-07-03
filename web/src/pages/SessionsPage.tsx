@@ -1,0 +1,439 @@
+import { useState, useMemo } from "react";
+import {
+  useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  createColumnHelper,
+  flexRender,
+  type SortingState,
+  type ColumnFiltersState,
+  type VisibilityState,
+} from "@tanstack/react-table";
+import { format, formatDistanceStrict } from "date-fns";
+import {
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Eye,
+  Loader2,
+  MoreHorizontal,
+  Play,
+  Plus,
+  Search,
+  Square,
+  Trash2,
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+
+import { PageHeader } from "@/components/common/PageHeader";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { SessionDialog } from "@/components/common/SessionDialog";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  useSessions,
+  useStartSession,
+  useStopSession,
+  useDeleteSession,
+} from "@/hooks/useSessions";
+import type { Session } from "@/types";
+
+const col = createColumnHelper<Session>();
+
+function duration(start: string, end: string | null) {
+  if (!end) return "—";
+  return formatDistanceStrict(new Date(start), new Date(end));
+}
+
+export default function SessionsPage() {
+  const { data: sessions, isLoading, isError } = useSessions();
+  const startSession = useStartSession();
+  const stopSession = useStopSession();
+  const deleteSession = useDeleteSession();
+
+  const [sorting, setSorting] = useState<SortingState>([
+    { id: "startTime", desc: true },
+  ]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [globalFilter, setGlobalFilter] = useState("");
+
+  // Dialog state
+  const [startOpen, setStartOpen] = useState(false);
+  const [stopTarget, setStopTarget] = useState<Session | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Session | null>(null);
+
+  const columns = useMemo(
+    () => [
+      col.accessor("name", {
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Session
+            <ArrowUpDown className="ml-2 h-3.5 w-3.5" />
+          </Button>
+        ),
+        cell: ({ row }) => (
+          <div>
+            <div className="font-medium">{row.original.name}</div>
+            <div className="text-xs text-muted-foreground font-mono">
+              {row.original.id.slice(0, 8)}…
+            </div>
+          </div>
+        ),
+      }),
+      col.accessor("operator", {
+        header: "Operator",
+        cell: ({ getValue }) => getValue() ?? <span className="text-muted-foreground">—</span>,
+      }),
+      col.accessor("startTime", {
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Started
+            <ArrowUpDown className="ml-2 h-3.5 w-3.5" />
+          </Button>
+        ),
+        cell: ({ getValue }) => (
+          <div>
+            <div>{format(new Date(getValue()), "MMM d, yyyy")}</div>
+            <div className="text-xs text-muted-foreground">
+              {format(new Date(getValue()), "HH:mm:ss")}
+            </div>
+          </div>
+        ),
+        sortingFn: "datetime",
+      }),
+      col.accessor("endTime", {
+        header: "Duration",
+        cell: ({ row }) =>
+          row.original.status === "running" ? (
+            <span className="text-emerald-600 dark:text-emerald-400 text-xs font-medium">
+              In progress
+            </span>
+          ) : (
+            <span>
+              {duration(row.original.startTime, row.original.endTime)}
+            </span>
+          ),
+        enableSorting: false,
+      }),
+      col.accessor("status", {
+        header: "Status",
+        cell: ({ getValue }) => (
+          <StatusBadge status={getValue()} pulse={getValue() === "running"} />
+        ),
+        filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
+      }),
+      col.accessor("totalCount", {
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Count
+            <ArrowUpDown className="ml-2 h-3.5 w-3.5" />
+          </Button>
+        ),
+        cell: ({ getValue }) => (
+          <span className="font-mono font-semibold text-sm">
+            {getValue().toLocaleString()}
+          </span>
+        ),
+      }),
+      col.display({
+        id: "actions",
+        header: "",
+        cell: ({ row }) => {
+          const s = row.original;
+          return (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-7 w-7">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem asChild>
+                  <Link to={`/live?session=${s.id}`}>
+                    <Eye className="mr-2 h-4 w-4" />
+                    View Live
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    navigator.clipboard.writeText(s.id);
+                    toast.success("Session ID copied");
+                  }}
+                >
+                  <Copy className="mr-2 h-4 w-4" />
+                  Copy ID
+                </DropdownMenuItem>
+                {s.status === "running" && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => setStopTarget(s)}>
+                      <Square className="mr-2 h-4 w-4" />
+                      Stop Session
+                    </DropdownMenuItem>
+                  </>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  onClick={() => setDeleteTarget(s)}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          );
+        },
+      }),
+    ],
+    []
+  );
+
+  const table = useReactTable({
+    data: sessions ?? [],
+    columns,
+    state: { sorting, columnFilters, columnVisibility, globalFilter },
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    onColumnVisibilityChange: setColumnVisibility,
+    onGlobalFilterChange: setGlobalFilter,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    initialState: { pagination: { pageSize: 15 } },
+  });
+
+  return (
+    <div className="p-6 space-y-5 max-w-7xl mx-auto">
+      <PageHeader
+        title="Sessions"
+        description="Manage and monitor all counting sessions"
+        actions={
+          <Button onClick={() => setStartOpen(true)} size="sm">
+            <Play className="h-3.5 w-3.5 mr-1.5" />
+            New Session
+          </Button>
+        }
+      />
+
+      {/* Toolbar */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            placeholder="Search sessions..."
+            value={globalFilter}
+            onChange={(e) => setGlobalFilter(e.target.value)}
+            className="pl-8 h-8 text-sm"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant={
+              (columnFilters.find((f) => f.id === "status")?.value as string[] | undefined)
+                ?.includes("running")
+                ? "secondary"
+                : "outline"
+            }
+            size="sm"
+            className="h-8 text-xs"
+            onClick={() => {
+              const current = columnFilters.find((f) => f.id === "status")
+                ?.value as string[] | undefined;
+              if (current?.includes("running")) {
+                setColumnFilters((p) => p.filter((f) => f.id !== "status"));
+              } else {
+                setColumnFilters((p) => [
+                  ...p.filter((f) => f.id !== "status"),
+                  { id: "status", value: ["running"] },
+                ]);
+              }
+            }}
+          >
+            Active only
+          </Button>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((hg) => (
+              <TableRow key={hg.id} className="bg-muted/30 hover:bg-muted/30">
+                {hg.headers.map((h) => (
+                  <TableHead key={h.id} className="text-xs">
+                    {h.isPlaceholder
+                      ? null
+                      : flexRender(h.column.columnDef.header, h.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-16">
+                  <Loader2 className="h-5 w-5 animate-spin mx-auto text-muted-foreground" />
+                </TableCell>
+              </TableRow>
+            ) : isError ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-16 text-muted-foreground text-sm">
+                  Failed to load sessions. Is the API running?
+                </TableCell>
+              </TableRow>
+            ) : table.getRowModel().rows.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-16">
+                  <div className="space-y-2">
+                    <Plus className="h-8 w-8 mx-auto text-muted-foreground/30" />
+                    <p className="text-sm text-muted-foreground">
+                      No sessions found.{" "}
+                      <button
+                        className="underline underline-offset-2 hover:text-foreground"
+                        onClick={() => setStartOpen(true)}
+                      >
+                        Start one
+                      </button>
+                    </p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              table.getRowModel().rows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  className="text-sm hover:bg-muted/30 transition-colors"
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id} className="py-3">
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Pagination */}
+      {!isLoading && table.getPageCount() > 1 && (
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground text-xs">
+            {table.getFilteredRowModel().rows.length} session(s) total
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-7 w-7"
+              onClick={() => table.previousPage()}
+              disabled={!table.getCanPreviousPage()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              Page {table.getState().pagination.pageIndex + 1} of{" "}
+              {table.getPageCount()}
+            </span>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-7 w-7"
+              onClick={() => table.nextPage()}
+              disabled={!table.getCanNextPage()}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Dialogs */}
+      <SessionDialog
+        open={startOpen}
+        onOpenChange={setStartOpen}
+        loading={startSession.isPending}
+        onSubmit={(data) => {
+          startSession.mutate(
+            { name: data.name, operator: data.operator },
+            { onSuccess: () => setStartOpen(false) }
+          );
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!stopTarget}
+        onOpenChange={(o) => !o && setStopTarget(null)}
+        title="Stop Session"
+        description={`Stop counting session "${stopTarget?.name}"? The count will be saved.`}
+        confirmLabel="Stop Session"
+        loading={stopSession.isPending}
+        onConfirm={() => {
+          if (stopTarget) {
+            stopSession.mutate(stopTarget.id, {
+              onSuccess: () => setStopTarget(null),
+            });
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title="Delete Session"
+        description={`Permanently delete session "${deleteTarget?.name}" and all its events? This cannot be undone.`}
+        confirmLabel="Delete"
+        destructive
+        loading={deleteSession.isPending}
+        onConfirm={() => {
+          if (deleteTarget) {
+            deleteSession.mutate(deleteTarget.id, {
+              onSuccess: () => setDeleteTarget(null),
+            });
+          }
+        }}
+      />
+    </div>
+  );
+}

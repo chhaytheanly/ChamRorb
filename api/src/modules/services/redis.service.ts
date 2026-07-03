@@ -3,6 +3,7 @@ import { createClient } from "redis";
 import { EventService } from "./event.service";
 import { SessionService } from "./session.service";
 import { WebSocketService } from "../websocket";
+import { printColors } from "../../utils/color";
 
 export class RedisService {
   private static publisher = createClient();
@@ -24,7 +25,7 @@ export class RedisService {
     await this.publisher.connect();
     await this.subscriber.connect();
 
-    console.log("Connected to Redis Pub/Sub");
+    console.log(`${printColors.GREEN}Connected to Redis Pub/Sub${printColors.RESET}`);
 
     await this.subscriber.subscribe(this.EVENT_CHANNEL, async (message) => {
       try {
