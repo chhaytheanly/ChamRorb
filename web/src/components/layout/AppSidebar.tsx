@@ -30,10 +30,10 @@ export function AppSidebar() {
       <SidebarHeader className="h-14 flex items-center border-b px-4 font-semibold tracking-tight">
         <div className="flex items-center gap-2 overflow-hidden">
           <div className="h-6 w-6 rounded-md bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
-            FC
+            <img src="/public/aifarm_logo.jpg" alt="PyFarm Control" className="h-full w-full object-contain" />
           </div>
           <span className="truncate group-data-[collapsible=icon]:hidden">
-            Fastener Counter
+            PyFarm Control
           </span>
         </div>
       </SidebarHeader>
