@@ -28,6 +28,16 @@ services:
       - pgadmin_data:/var/lib/pgadmin
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    container_name: PyFarm-Redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - ./redis_data:/data
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   pgadmin_data:

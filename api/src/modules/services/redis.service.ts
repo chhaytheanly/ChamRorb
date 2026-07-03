@@ -1,4 +1,5 @@
 import { createClient } from "redis";
+
 import { EventService } from "./event.service";
 import { SessionService } from "./session.service";
 import { WebSocketService } from "../websocket";
@@ -6,42 +7,54 @@ import { WebSocketService } from "../websocket";
 export class RedisService {
   private static publisher = createClient();
   private static subscriber = createClient();
-  private static readonly CHANNEL = "counter.events";
+
+  private static readonly EVENT_CHANNEL = "counter.events";
+
+  private static readonly CONTROL_CHANNEL = "counter.control";
 
   static async initialize() {
-    this.publisher.on("error", (err) => console.error("Redis Publisher Error:", err));
-    this.subscriber.on("error", (err) => console.error("Redis Subscriber Error:", err));
+    this.publisher.on("error", (err) =>
+      console.error("Redis Publisher Error:", err)
+    );
+
+    this.subscriber.on("error", (err) =>
+      console.error("Redis Subscriber Error:", err)
+    );
 
     await this.publisher.connect();
     await this.subscriber.connect();
 
     console.log("Connected to Redis Pub/Sub");
 
-    await this.subscriber.subscribe(this.CHANNEL, async (message) => {
+    await this.subscriber.subscribe(this.EVENT_CHANNEL, async (message) => {
       try {
         const data = JSON.parse(message);
-        
-        // 1. Broadcast everything directly to the React frontend
         WebSocketService.broadcast(data);
 
-        // 2. Handle specific events to save to Postgres
-        if (data.type === "count") {
-          // Increment total count in Session
-          await SessionService.incrementCount(data.sessionId);
-          // (Optional) Save individual event log
-          await EventService.insertCountEvent({
-            sessionId: data.sessionId,
-            trackId: data.trackId,
-            x1: data.x1, y1: data.y1, x2: data.x2, y2: data.y2
-          });
-        } 
-        else if (data.type === "health") {
-          // Save system health data (FPS, etc.)
-          await EventService.insertHealth({
-            sessionId: data.sessionId, // Will be undefined/null if no active session
-            fps: data.fps,
-            camera: data.camera
-          });
+        switch (data.type) {
+          case "count":
+            await SessionService.incrementCount(data.sessionId);
+
+            await EventService.insertCountEvent({
+              sessionId: data.sessionId,
+              trackId: data.trackId,
+              x1: data.x1,
+              y1: data.y1,
+              x2: data.x2,
+              y2: data.y2,
+            });
+            break;
+
+          case "health":
+            await EventService.insertHealth({
+              sessionId: data.sessionId,
+              fps: data.fps,
+              camera: data.camera,
+            });
+            break;
+
+          default:
+            console.warn("Unknown Redis event:", data.type);
         }
       } catch (err) {
         console.error("Error processing Redis message:", err);
@@ -49,13 +62,22 @@ export class RedisService {
     });
   }
 
-  static async publishSessionStarted(sessionId: string, name: string) {
+  static async publishSessionStarted(
+    sessionId: string,
+    name: string
+  ) {
     const event = {
       type: "session_started",
       sessionId,
       name,
     };
-    await this.publisher.publish(this.CHANNEL, JSON.stringify(event));
+
+    await this.publisher.publish(
+      this.CONTROL_CHANNEL,
+      JSON.stringify(event)
+    );
+
+    console.log("Published:", event);
   }
 
   static async publishSessionStopped(sessionId: string) {
@@ -63,6 +85,17 @@ export class RedisService {
       type: "session_stopped",
       sessionId,
     };
-    await this.publisher.publish(this.CHANNEL, JSON.stringify(event));
+
+    await this.publisher.publish(
+      this.CONTROL_CHANNEL,
+      JSON.stringify(event)
+    );
+
+    console.log("Published:", event);
+  }
+
+  static async close() {
+    await this.publisher.quit();
+    await this.subscriber.quit();
   }
 }
