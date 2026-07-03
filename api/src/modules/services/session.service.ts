@@ -37,9 +37,27 @@ export class SessionService {
     return prisma.session.findUnique({
       where: { id: sessionId },
       include: {
-        events: true,
-        health: true
+        events: {
+          orderBy: { timestamp: "desc" },
+          take: 500,
+        },
+        health: {
+          orderBy: { timestamp: "desc" },
+          take: 200,
+        },
       }
+    });
+  }
+
+  static async listSessions() {
+    return prisma.session.findMany({
+      orderBy: { startTime: "desc" },
+    });
+  }
+
+  static async deleteSession(sessionId: string) {
+    return prisma.session.delete({
+      where: { id: sessionId },
     });
   }
 }
