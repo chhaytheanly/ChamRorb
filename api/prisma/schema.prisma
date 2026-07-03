@@ -51,3 +51,21 @@ model SystemHealth {
 
   session     Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 }
+
+model User {
+  id       String @id @default(uuid())
+  username String @unique
+  password String
+  email    String @unique
+
+  roleId   String
+  role     Role   @relation(fields: [roleId], references: [id])
+}
+
+model Role {
+  id          String @id @default(uuid())
+  name        String @unique
+  description String?
+
+  users       User[]
+}

@@ -12,6 +12,7 @@ import { useLocation } from "react-router-dom"
 import React from "react"
 import { useWebSocket } from "@/providers/WebSocketProvider"
 import { StatusBadge } from "@/components/common/StatusBadge"
+import { ModeToggle } from "@/components/ModeToggle"
 
 export function TopNavbar() {
   const location = useLocation()
@@ -59,6 +60,8 @@ export function TopNavbar() {
           label={connected ? "Connected" : "Disconnected"}
           pulse={connected}
         />
+
+        <ModeToggle />
 
         <Avatar className="h-7 w-7">
           <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
