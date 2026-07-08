@@ -18,6 +18,7 @@ import {
   ChevronRight,
   Copy,
   Eye,
+  FileText,
   Loader2,
   MoreHorizontal,
   Play,
@@ -59,6 +60,7 @@ import {
   useDeleteSession,
 } from "@/hooks/useSessions";
 import type { Session } from "@/types";
+import { exportRowsToPdf } from "@/services/pdf";
 
 const col = createColumnHelper<Session>();
 
@@ -257,6 +259,70 @@ export default function SessionsPage() {
     });
   }
 
+  function handleExportPdf() {
+    const rows = table.getFilteredRowModel().rows.map((r) => r.original);
+    const totalCount = rows.reduce((sum, s) => sum + (s.totalCount ?? 0), 0);
+    const running = rows.filter((s) => s.status === "running").length;
+
+    exportRowsToPdf({
+      filename: `pyfarm-sessions-${format(new Date(), "yyyy-MM-dd-HHmmss")}.pdf`,
+      title: "Counting Sessions Report",
+      subtitle: `PyFarm Fastener Counter  •  ${format(
+        new Date(),
+        "MMM d, yyyy 'at' HH:mm:ss"
+      )}`,
+      brandName: "PyFarm",
+      logo: "/aifarm_logo.jpg",
+      logoWidth: 36,
+      logoHeight: 14,
+      summary: [
+        { label: "Total Sessions", value: String(rows.length) },
+        {
+          label: "Active",
+          value: String(running),
+          accent: running > 0,
+        },
+        { label: "Total Parts Counted", value: totalCount.toLocaleString() },
+      ],
+      rows,
+      columns: [
+        { header: "Name", value: (s) => s.name },
+        { header: "ID", value: (s) => s.id.slice(0, 8) },
+        { header: "Operator", value: (s) => s.operator ?? "—" },
+        {
+          header: "Started",
+          value: (s) => format(new Date(s.startTime), "MMM d, yyyy HH:mm"),
+        },
+        {
+          header: "Ended",
+          align: "left",
+          value: (s) =>
+            s.endTime
+              ? format(new Date(s.endTime), "MMM d, yyyy HH:mm")
+              : "In Progress",
+        },
+        {
+          header: "Status",
+          align: "center",
+          value: (s) => (s.status === "running" ? "RUNNING" : "STOPPED"),
+          color: (s) =>
+            s.status === "running"
+              ? [22, 163, 74]
+              : [100, 116, 139],
+          fontStyle: "bold",
+        },
+        {
+          header: "Total Count",
+          align: "right",
+          value: (s) => (s.totalCount ?? 0).toLocaleString(),
+          fontStyle: "bold",
+        },
+      ],
+    }).catch(() => {
+      // Error is already handled and toasted inside the service
+    });
+  }
+
   return (
     <div className="p-6 space-y-5 max-w-7xl mx-auto">
       <PageHeader
@@ -265,10 +331,16 @@ export default function SessionsPage() {
         actions={
           <>
             {(sessions?.length ?? 0) > 0 && (
+              <>
               <Button variant="outline" size="sm" onClick={handleExportCsv}>
                 <Download className="h-3.5 w-3.5 mr-1.5" />
                 Export CSV
               </Button>
+              <Button variant="outline" size="sm" onClick={handleExportPdf}>
+                  <FileText className="h-3.5 w-3.5 mr-1.5" />
+                  Export PDF
+              </Button>
+              </>
             )}
             <Button onClick={() => setStartOpen(true)} size="sm">
               <Play className="h-3.5 w-3.5 mr-1.5" />
