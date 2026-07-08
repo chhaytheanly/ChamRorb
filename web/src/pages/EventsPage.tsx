@@ -34,6 +34,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useWebSocket } from "@/providers/WebSocketProvider";
+import { exportRowsToCsv } from "@/services/csv";
 import type { WsCountEvent } from "@/types";
 
 interface EventRow {
@@ -180,35 +181,22 @@ export default function EventsPage() {
     initialState: { pagination: { pageSize: 25 } },
   });
 
-  // Export CSV
-  function exportCsv() {
-    const rows = table.getFilteredRowModel().rows;
-    const headers = ["Timestamp", "Session ID", "Track ID", "Count", "Source", "X1", "Y1", "X2", "Y2"];
-    const csv = [
-      headers.join(","),
-      ...rows.map((r) => {
-        const o = r.original;
-        return [
-          o.timestamp,
-          o.sessionId,
-          o.trackId,
-          o.value,
-          o.source,
-          o.x1 ?? "",
-          o.y1 ?? "",
-          o.x2 ?? "",
-          o.y2 ?? "",
-        ].join(",");
-      }),
-    ].join("\n");
-
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `pyfarm-events-${format(new Date(), "yyyy-MM-dd-HHmmss")}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  // Export CSV (reusable service)
+  function handleExportCsv() {
+    exportRowsToCsv(table.getFilteredRowModel().rows.map((r) => r.original), {
+      filename: `pyfarm-events-${format(new Date(), "yyyy-MM-dd-HHmmss")}.csv`,
+      columns: [
+        { header: "Timestamp", value: (o) => o.timestamp },
+        { header: "Session ID", value: (o) => o.sessionId },
+        { header: "Track ID", value: (o) => o.trackId },
+        { header: "Count", value: (o) => o.value },
+        { header: "Source", value: (o) => o.source },
+        { header: "X1", value: (o) => o.x1 ?? "" },
+        { header: "Y1", value: (o) => o.y1 ?? "" },
+        { header: "X2", value: (o) => o.x2 ?? "" },
+        { header: "Y2", value: (o) => o.y2 ?? "" },
+      ],
+    });
   }
 
   return (
@@ -218,7 +206,7 @@ export default function EventsPage() {
         description="Real-time and archived detection events from the vision engine"
         actions={
           data.length > 0 && (
-            <Button variant="outline" size="sm" onClick={exportCsv}>
+            <Button variant="outline" size="sm" onClick={handleExportCsv}>
               <Download className="h-3.5 w-3.5 mr-1.5" />
               Export CSV
             </Button>
