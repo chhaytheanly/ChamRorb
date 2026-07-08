@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 import {
@@ -26,6 +26,7 @@ import {
 } from "@/hooks/useSessions";
 import { cn } from "@/lib/utils";
 import type { WsCountEvent } from "@/types";
+import { sessionApi } from "@/services/session";
 
 function CameraFeed({ active }: { active: boolean }) {
   return (
@@ -100,11 +101,13 @@ export default function LiveMonitorPage() {
   const [params] = useSearchParams();
   const sessionParam = params.get("session");
 
-  const { connected, lastHealth, liveCount, recentEvents } =
+  const { connected, lastHealth, recentEvents } =
     useWebSocket();
   const { data: sessions } = useSessions();
   const startSession = useStartSession();
   const stopSession = useStopSession();
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [totalCount, setTotalCount] = useState(0);
 
   const [startOpen, setStartOpen] = useState(false);
   const [stopOpen, setStopOpen] = useState(false);
@@ -121,6 +124,27 @@ export default function LiveMonitorPage() {
   const isActive = !!runningSession;
   const fps = lastHealth?.fps ?? 0;
   const cameraOk = lastHealth?.camera === true;
+
+  useEffect(() => {
+    if (runningSession?.id) {
+      setSessionId(runningSession.id);
+    }
+  }, [runningSession]);
+
+  useEffect(() => {
+    async function fetchCount() {
+      if (!sessionId) return;
+
+      try {
+        const result = await sessionApi.get(sessionId);
+        setTotalCount(result.totalCount);
+      } catch (error) {
+        console.error("Failed to get session count:", error);
+      }
+    }
+
+    fetchCount();
+  }, [sessionId]);
 
   return (
     <div className="p-6 space-y-4 max-w-7xl mx-auto">
@@ -199,7 +223,7 @@ export default function LiveMonitorPage() {
           <div className="rounded-xl border bg-card p-4 shadow-sm">
             <div className="text-center mb-4">
               <div className="text-6xl font-bold font-mono tracking-tight tabular-nums">
-                {liveCount.toLocaleString()}
+                {totalCount.toLocaleString()}
               </div>
               <div className="text-xs text-muted-foreground mt-1 uppercase tracking-widest">
                 Fasteners Counted
@@ -304,7 +328,10 @@ export default function LiveMonitorPage() {
         onConfirm={() => {
           if (runningSession) {
             stopSession.mutate(runningSession.id, {
-              onSuccess: () => setStopOpen(false),
+              onSuccess: (session) => {
+                setTotalCount(session.totalCount);
+                setStopOpen(false);
+              },
             });
           }
         }}
