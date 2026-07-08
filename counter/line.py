@@ -35,3 +35,20 @@ class LineCounter(BaseCounter):
 
     def annotate(self, frame: np.ndarray):
         self.annotator.annotate(frame, self.line_zone)
+
+    def apply_patch(self, patch: dict):
+        if "line" in patch:
+            line = patch["line"]
+            if "start" in line and "end" in line:
+                self.line_zone = sv.LineZone(
+                    start=sv.Point(*line["start"]),
+                    end=sv.Point(*line["end"]),
+                )
+                self.prev_count = 0
+            if "thickness" in line:
+                self.annotator = sv.LineZoneAnnotator(
+                    thickness=line["thickness"],
+                    text_thickness=2,
+                    text_scale=0.8,
+                    color=sv.Color(0, 255, 255),
+                )

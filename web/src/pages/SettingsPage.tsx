@@ -1,7 +1,8 @@
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
+
+import { useAuth } from "@/providers/AuthProvider";
+import { engineApi, type EngineConfig, type EngineSchema, type FieldRule } from "@/services/engine";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -16,440 +18,302 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-} from "@/components/ui/form";
+import { Badge } from "@/components/ui/badge";
 
-// ─── Detector Schema ──────────────────────────────────────────────────────────
+function cloneConfig(cfg: EngineConfig): EngineConfig {
+  return JSON.parse(JSON.stringify(cfg));
+}
 
-const detectorSchema = z.object({
-  confidence: z.number().min(0).max(1),
-  inferEvery: z.number().min(1).max(10),
-  model: z.string(),
-  device: z.enum(["cuda:0", "cpu"]),
-});
+function isNumber(v: unknown): v is number {
+  return typeof v === "number" && !Number.isNaN(v);
+}
 
-const trackerSchema = z.object({
-  threshold: z.number().min(0.1).max(0.9),
-  maxAge: z.number().min(1).max(120),
-});
+// ─── Object (JSON) field editor ──────────────────────────────────────────────
 
-const counterSchema = z.object({
-  mode: z.enum(["polygon", "zone", "line"]),
-});
+function JsonField({
+  value,
+  version,
+  onChange,
+}: {
+  value: any;
+  version: number;
+  onChange: (parsed: any) => void;
+}) {
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
-const cameraSchema = z.object({
-  width: z.number().min(320).max(3840),
-  height: z.number().min(240).max(2160),
-  fps: z.number().min(1).max(120),
-  depth: z.boolean(),
-});
+  useEffect(() => {
+    setText(JSON.stringify(value, null, 2));
+    setError(null);
+  }, [value, version]);
 
-const redisSchema = z.object({
-  host: z.string(),
-  port: z.number().min(1).max(65535),
-  eventsChannel: z.string(),
-  controlChannel: z.string(),
-});
+  function handleChange(next: string) {
+    setText(next);
+    try {
+      const parsed = JSON.parse(next);
+      setError(null);
+      onChange(parsed);
+    } catch (e) {
+      setError("Invalid JSON");
+    }
+  }
 
-const settingsSchema = z.object({
-  detector: detectorSchema,
-  tracker: trackerSchema,
-  counter: counterSchema,
-  camera: cameraSchema,
-  redis: redisSchema,
-});
+  return (
+    <div className="space-y-1">
+      <textarea
+        className="w-full min-h-[120px] rounded-md border bg-transparent px-3 py-2 font-mono text-xs"
+        value={text}
+        onChange={(e) => handleChange(e.target.value)}
+        spellCheck={false}
+      />
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
 
-type SettingsValues = z.infer<typeof settingsSchema>;
+// ─── Single field editor (schema-driven) ────────────────────────────────────
 
-const defaultValues: SettingsValues = {
-  detector: {
-    confidence: 0.5,
-    inferEvery: 1,
-    model: "pyfarm_detection_v1.onnx",
-    device: "cuda:0",
-  },
-  tracker: {
-    threshold: 0.5,
-    maxAge: 30,
-  },
-  counter: {
-    mode: "polygon",
-  },
-  camera: {
-    width: 1280,
-    height: 720,
-    fps: 30,
-    depth: true,
-  },
-  redis: {
-    host: "localhost",
-    port: 6379,
-    eventsChannel: "counter.events",
-    controlChannel: "counter.control",
-  },
-};
+function FieldEditor({
+  rule,
+  value,
+  version,
+  onChange,
+}: {
+  rule: FieldRule;
+  value: any;
+  version: number;
+  onChange: (v: any) => void;
+}) {
+  const hasRange = isNumber(rule.min) && isNumber(rule.max);
+
+  if (rule.type === "bool") {
+    return (
+      <Switch checked={Boolean(value)} onCheckedChange={onChange} />
+    );
+  }
+
+  if (rule.type === "string" && rule.enum) {
+    return (
+      <Select value={String(value ?? "")} onValueChange={onChange}>
+        <SelectTrigger>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {rule.enum.map((opt) => (
+            <SelectItem key={opt} value={opt}>
+              {opt}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  }
+
+  if (rule.type === "number" || rule.type === "int") {
+    const step = rule.type === "int" ? 1 : 0.01;
+    if (hasRange) {
+      return (
+        <div className="space-y-1">
+          <Slider
+            min={rule.min!}
+            max={rule.max!}
+            step={step}
+            value={[isNumber(value) ? value : rule.min!]}
+            onValueChange={([v]) => onChange(v)}
+          />
+          <p className="text-xs text-muted-foreground">
+            Current: {isNumber(value) ? value : "—"} (range {rule.min}–{rule.max})
+          </p>
+        </div>
+      );
+    }
+    return (
+      <Input
+        type="number"
+        step={step}
+        value={isNumber(value) ? value : ""}
+        placeholder={value === null ? "null" : ""}
+        onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+      />
+    );
+  }
+
+  if (rule.type === "object") {
+    return <JsonField value={value} version={version} onChange={onChange} />;
+  }
+
+  return (
+    <Input value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />
+  );
+}
+
+// ─── Section card ────────────────────────────────────────────────────────────
 
 function SectionCard({
-  title,
-  description,
-  children,
+  section,
+  fields,
+  config,
+  draft,
+  version,
+  saving,
+  error,
+  onFieldChange,
+  onSave,
 }: {
-  title: string;
-  description?: string;
-  children: React.ReactNode;
+  section: string;
+  fields: Record<string, FieldRule>;
+  config: Record<string, any>;
+  draft: Record<string, any>;
+  version: number;
+  saving: boolean;
+  error: string | null;
+  onFieldChange: (field: string, value: any) => void;
+  onSave: () => void;
 }) {
+  const dirty = JSON.stringify(config) !== JSON.stringify(draft);
+
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">{title}</CardTitle>
-        {description && (
-          <CardDescription className="text-xs">{description}</CardDescription>
-        )}
+      <CardHeader className="pb-3 flex flex-row items-start justify-between">
+        <div>
+          <CardTitle className="text-base capitalize">{section}</CardTitle>
+          <CardDescription className="text-xs">
+            Live-tuned on the running engine
+          </CardDescription>
+        </div>
+        <div className="flex items-center gap-2">
+          {dirty && <Badge variant="secondary">unsaved</Badge>}
+          <Button size="sm" disabled={saving || !dirty} onClick={onSave}>
+            {saving ? "Saving…" : "Save"}
+          </Button>
+        </div>
       </CardHeader>
-      <CardContent className="space-y-4">{children}</CardContent>
+      <CardContent className="space-y-4">
+        {Object.entries(fields).map(([field, rule]) => (
+          <div key={field} className="grid gap-1.5">
+            <Label className="text-sm capitalize">
+              {field.replace(/_/g, " ")}
+            </Label>
+            <FieldEditor
+              rule={rule}
+              value={draft[field]}
+              version={version}
+              onChange={(v) => onFieldChange(field, v)}
+            />
+            {error && <p className="text-xs text-destructive">{error}</p>}
+          </div>
+        ))}
+      </CardContent>
     </Card>
   );
 }
 
-export default function SettingsPage() {
-  const form = useForm<SettingsValues>({
-    resolver: zodResolver(settingsSchema),
-    defaultValues,
-  });
+// ─── Page ────────────────────────────────────────────────────────────────────
 
-  function onSubmit(values: SettingsValues) {
-    console.log("Settings saved:", values);
-    toast.success("Settings saved (local mock)");
-    // TODO: persist to API when /settings endpoint is available
+export default function SettingsPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+
+  const [schema, setSchema] = useState<EngineSchema | null>(null);
+  const [config, setConfig] = useState<EngineConfig | null>(null);
+  const [draft, setDraft] = useState<EngineConfig | null>(null);
+  const [version, setVersion] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saving, setSaving] = useState<string | null>(null);
+  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [cfg, sch] = await Promise.all([
+        engineApi.getConfig(),
+        engineApi.getSchema(),
+      ]);
+      setConfig(cfg);
+      setDraft(cloneConfig(cfg));
+      setSchema(sch);
+      setVersion((v) => v + 1);
+    } catch (e: any) {
+      setLoadError(e.message ?? "Failed to load engine configuration");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  function handleFieldChange(section: string, field: string, value: any) {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      return { ...prev, [section]: { ...prev[section], [field]: value } };
+    });
+    setSaveErrors((prev) => ({ ...prev, [section]: "" }));
+  }
+
+  async function handleSave(section: string) {
+    if (!draft) return;
+    setSaving(section);
+    setSaveErrors((prev) => ({ ...prev, [section]: "" }));
+    try {
+      await engineApi.updateConfig(section, draft[section]);
+      setConfig((prev) => (prev ? { ...prev, [section]: cloneConfig(draft)[section] } : prev));
+      setVersion((v) => v + 1);
+      toast.success(`"${section}" updated — applied live to the engine`);
+    } catch (e: any) {
+      setSaveErrors((prev) => ({ ...prev, [section]: e.message }));
+      toast.error(`Failed to save "${section}": ${e.message}`);
+    } finally {
+      setSaving(null);
+    }
   }
 
   return (
     <div className="p-6 space-y-6 max-w-4xl mx-auto">
       <PageHeader
-        title="Settings"
-        description="Configure the detection pipeline and system parameters"
+        title="Engine Settings"
+        description="Tune the detection pipeline live. Changes persist to the engine config and apply immediately."
       />
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          {/* Detector */}
-          <SectionCard title="Detector" description="YOLO model and inference parameters">
-            <FormField
-              control={form.control}
-              name="detector.confidence"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Confidence Threshold: {field.value.toFixed(2)}</FormLabel>
-                  <FormControl>
-                    <Slider
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={[field.value]}
-                      onValueChange={([v]) => field.onChange(v)}
-                    />
-                  </FormControl>
-                  <FormDescription className="text-xs">
-                    Minimum confidence score to accept a detection
-                  </FormDescription>
-                </FormItem>
-              )}
+      {!isAdmin && (
+        <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-600">
+          Saving requires <strong>admin</strong> privileges. You can view the current
+          configuration, but changes will be rejected by the server.
+        </div>
+      )}
+
+      <div className="flex justify-end">
+        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+          {loading ? "Loading…" : "Reload from Engine"}
+        </Button>
+      </div>
+
+      {loading && <p className="text-sm text-muted-foreground">Loading configuration…</p>}
+      {loadError && (
+        <p className="text-sm text-destructive">Error: {loadError}</p>
+      )}
+
+      {schema && draft && config && (
+        <div className="space-y-6">
+          {Object.entries(schema).map(([section, fields]) => (
+            <SectionCard
+              key={section}
+              section={section}
+              fields={fields}
+              config={config[section]}
+              draft={draft[section]}
+              version={version}
+              saving={saving === section}
+              error={saveErrors[section] ?? null}
+              onFieldChange={(field, value) => handleFieldChange(section, field, value)}
+              onSave={() => handleSave(section)}
             />
-
-            <FormField
-              control={form.control}
-              name="detector.inferEvery"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Infer Every N Frames: {field.value}</FormLabel>
-                  <FormControl>
-                    <Slider
-                      min={1}
-                      max={10}
-                      step={1}
-                      value={[field.value]}
-                      onValueChange={([v]) => field.onChange(v)}
-                    />
-                  </FormControl>
-                  <FormDescription className="text-xs">
-                    Run inference every N frames (1 = every frame)
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="detector.model"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Model</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormDescription className="text-xs">
-                    ONNX model file name in the models directory
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="detector.device"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Device</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="cuda:0">CUDA (GPU)</SelectItem>
-                      <SelectItem value="cpu">CPU</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormDescription className="text-xs">
-                    Inference device (CUDA GPU or CPU fallback)
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-          </SectionCard>
-
-          {/* Tracker */}
-          <SectionCard title="Tracker" description="ByteTrack object tracking parameters">
-            <FormField
-              control={form.control}
-              name="tracker.threshold"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Track Threshold: {field.value.toFixed(2)}</FormLabel>
-                  <FormControl>
-                    <Slider
-                      min={0.1}
-                      max={0.9}
-                      step={0.05}
-                      value={[field.value]}
-                      onValueChange={([v]) => field.onChange(v)}
-                    />
-                  </FormControl>
-                  <FormDescription className="text-xs">
-                    Detection confidence threshold for tracking
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="tracker.maxAge"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Max Track Age: {field.value} frames</FormLabel>
-                  <FormControl>
-                    <Slider
-                      min={1}
-                      max={120}
-                      step={1}
-                      value={[field.value]}
-                      onValueChange={([v]) => field.onChange(v)}
-                    />
-                  </FormControl>
-                  <FormDescription className="text-xs">
-                    Maximum frames to keep a lost track alive
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-          </SectionCard>
-
-          {/* Counter */}
-          <SectionCard title="Counter" description="Counting zone configuration">
-            <FormField
-              control={form.control}
-              name="counter.mode"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Mode</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="polygon">Polygon Zone</SelectItem>
-                      <SelectItem value="zone">Simple Zone</SelectItem>
-                      <SelectItem value="line">Line Crossing</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormDescription className="text-xs">
-                    Counting strategy for the vision pipeline
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-          </SectionCard>
-
-          {/* Camera */}
-          <SectionCard title="Camera" description="Intel RealSense D400 configuration">
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="camera.width"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Width</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        {...field}
-                        onChange={(e) => field.onChange(Number(e.target.value))}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="camera.height"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Height</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        {...field}
-                        onChange={(e) => field.onChange(Number(e.target.value))}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="camera.fps"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Capture FPS: {field.value}</FormLabel>
-                  <FormControl>
-                    <Slider
-                      min={1}
-                      max={120}
-                      step={1}
-                      value={[field.value]}
-                      onValueChange={([v]) => field.onChange(v)}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="camera.depth"
-              render={({ field }) => (
-                <FormItem className="flex items-center justify-between rounded-lg border p-3">
-                  <div className="space-y-0.5">
-                    <FormLabel className="text-sm">Depth Stream</FormLabel>
-                    <FormDescription className="text-xs">
-                      Enable depth sensing alongside color stream
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          </SectionCard>
-
-          {/* Redis */}
-          <SectionCard title="Redis" description="Message broker connection">
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="redis.host"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Host</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="redis.port"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Port</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        {...field}
-                        onChange={(e) => field.onChange(Number(e.target.value))}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="redis.eventsChannel"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Events Channel</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="redis.controlChannel"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Control Channel</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          </SectionCard>
-
-          <div className="flex justify-end gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => form.reset(defaultValues)}
-            >
-              Reset to Defaults
-            </Button>
-            <Button type="submit">Save Settings</Button>
-          </div>
-        </form>
-      </Form>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

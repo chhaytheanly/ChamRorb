@@ -147,3 +147,11 @@ class ZoneCounter(BaseCounter):
     def reset(self):
         self.total_count = 0
         self.tracked_objects.clear()
+
+    def apply_patch(self, patch: dict):
+        if "min_track_frames" in patch:
+            self.min_track_frames = int(patch["min_track_frames"])
+        if "thickness" in patch:
+            self.thickness = int(patch["thickness"])
+        if "polygon" in patch and "points" in patch["polygon"]:
+            self.zone = np.array(patch["polygon"]["points"], dtype=np.int32)

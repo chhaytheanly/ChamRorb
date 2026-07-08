@@ -95,6 +95,22 @@ export class RedisService {
     console.log("Published:", event);
   }
 
+  static async publishEngineTuned(section: string, patch: Record<string, any>) {
+    const event = {
+      type: "config_updated",
+      section,
+      patch,
+      timestamp: Date.now(),
+    };
+
+    await this.publisher.publish(
+      this.CONTROL_CHANNEL,
+      JSON.stringify(event)
+    );
+
+    console.log("Published engine tune:", event);
+  }
+
   static async close() {
     await this.publisher.quit();
     await this.subscriber.quit();

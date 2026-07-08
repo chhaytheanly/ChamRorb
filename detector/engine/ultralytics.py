@@ -24,3 +24,12 @@ class UltralyticsEngine(BaseEngine):
             r.boxes.conf.cpu().numpy(),
             r.boxes.cls.cpu().numpy(),
         )
+
+    def set_conf(self, value: float):
+        self.conf = float(value)
+
+    def set_iou(self, value: float):
+        self.iou = float(value)
+
+    def set_img_size(self, value: int):
+        self.img_size = int(value)

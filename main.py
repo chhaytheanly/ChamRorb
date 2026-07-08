@@ -93,6 +93,8 @@ def main():
     if hasattr(counter, 'publisher') is False:
         counter.publisher = publisher
 
+    runtime.set_pipeline(detector=detector, tracker=tracker, counter=counter)
+
     Path("storage").mkdir(exist_ok=True)
 
     frame_count = 0
@@ -127,7 +129,7 @@ def main():
             if frame_count % 50 == 0:
                 publisher.publish_health(fps=fps, camera_connected=True)
 
-            run_inference = frame_count % max(1, det_cfg.infer_every) == 0
+            run_inference = frame_count % max(1, detector.infer_every) == 0
             if run_inference:
                 raw_detections, last_inference_ms = detector.predict(frame)
                 raw_det_count = len(raw_detections)
