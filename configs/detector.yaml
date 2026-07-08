@@ -1,23 +1,15 @@
-model: "pyfarm_detection_v1.onnx" 
-device: "cuda:0"
-
-task: "detect"
-
-confidence: 0.60
+model: pyfarm_detection_v1.onnx
+device: cuda:0
+task: detect
+confidence: 0.2
 iou_threshold: 0.45
 img_size: 1024
 max_det: 300
-
 min_area: 100
-max_aspect: 4.0
-
+max_aspect: 4
 use_grayscale: false
 use_downscale: false
-
-# Tiling
 enable_tiling: false
-tile_overlap_ratio: 0.20
-
-# Ultralytics extras
+tile_overlap_ratio: 0.2
 tta_enabled: false
 multi_scale: false

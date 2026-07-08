@@ -30,6 +30,40 @@ class Detector:
 
         self.img_size = cfg.img_size
         self.infer_width = getattr(cfg, "infer_width", 0)
+        self.infer_every = getattr(cfg, "infer_every", 1)
+
+    def apply_patch(self, patch: dict):
+        if "img_size" in patch:
+            self.img_size = int(patch["img_size"])
+            self.engine.set_img_size(self.img_size)
+        if "infer_width" in patch:
+            self.infer_width = int(patch["infer_width"])
+        if "infer_every" in patch:
+            self.infer_every = int(patch["infer_every"])
+
+        if "confidence" in patch:
+            self.engine.set_conf(patch["confidence"])
+        if "iou_threshold" in patch:
+            self.engine.set_iou(patch["iou_threshold"])
+
+        if any(
+            k in patch
+            for k in ("use_grayscale", "use_downscale", "enable_tiling", "tile_overlap_ratio")
+        ):
+            self.pre = Preprocessor(
+                img_size=self.img_size,
+                use_grayscale=patch.get("use_grayscale", self.pre.use_grayscale),
+                use_downscale=patch.get("use_downscale", self.pre.use_downscale),
+                enable_tiling=patch.get("enable_tiling", self.pre.enable_tiling),
+                tile_overlap_ratio=patch.get("tile_overlap_ratio", self.pre.tile_overlap_ratio),
+            )
+
+        if any(k in patch for k in ("task", "min_area", "max_aspect")):
+            self.post = Postprocessor(
+                task=patch.get("task", self.post.task),
+                min_area=patch.get("min_area", self.post.min_area),
+                max_aspect=patch.get("max_aspect", self.post.max_aspect),
+            )
 
     def predict(self, frame: np.ndarray) -> tuple[sv.Detections, float]:
         scale = 1.0

@@ -2,6 +2,7 @@ import express from "express";
 import sessionRoutes from "./modules/routes/session.routes";
 import authRoutes from "./modules/routes/auth.routes";
 import userRoutes from "./modules/routes/user.routes";
+import engineRoutes from "./modules/routes/engine.routes";
 
 const app = express();
 
@@ -20,5 +21,6 @@ app.use(express.json());
 app.use("/auth", authRoutes);
 app.use("/users", userRoutes);
 app.use("/session", sessionRoutes);
+app.use("/engine", engineRoutes);
 
 export default app;

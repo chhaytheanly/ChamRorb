@@ -23,6 +23,8 @@ class RuntimeState:
         self.camera_connected = False
         self.running = False
 
+        self.pipeline = None
+
         self.lock = threading.Lock()
 
         self.redis_host = "localhost"
@@ -64,6 +66,9 @@ class RuntimeState:
                     elif event_type == "session_stopped":
                         self._handle_session_stop(data)
 
+                    elif event_type == "config_updated":
+                        self._handle_config_update(data)
+
                 except Exception as e:
                     logger.error(f"Bad control message: {e}")
 
@@ -89,6 +94,37 @@ class RuntimeState:
             self.session_name = None
 
         logger.info("Session stopped")
+
+    def set_pipeline(self, detector=None, tracker=None, counter=None):
+        self.pipeline = {
+            "detector": detector,
+            "tracker": tracker,
+            "counter": counter,
+        }
+        logger.info("Pipeline registered for live config updates")
+
+    def _handle_config_update(self, data):
+        section = data.get("section")
+        patch = data.get("patch") or {}
+
+        if not section or not isinstance(patch, dict):
+            logger.error(f"Invalid config_update message: {data}")
+            return
+
+        if self.pipeline is None:
+            logger.warning("config_update received but no pipeline registered")
+            return
+
+        target = self.pipeline.get(section)
+        if target is None:
+            logger.warning(f"No live object for config section '{section}'")
+            return
+
+        try:
+            target.apply_patch(patch)
+            logger.info(f"Applied live config update to '{section}': {patch}")
+        except Exception as e:
+            logger.error(f"Failed to apply config update to '{section}': {e}")
 
     def get_state(self):
         with self.lock:

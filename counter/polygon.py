@@ -36,3 +36,19 @@ class PolygonCounter(BaseCounter):
     def reset(self):
         self.prev_count = 0
         self.zone.reset()
+
+    def apply_patch(self, patch: dict):
+        if "polygon" in patch:
+            poly = patch["polygon"]
+            if "points" in poly:
+                self.zone = sv.PolygonZone(
+                    polygon=np.array(poly["points"], dtype=np.int32)
+                )
+                self.prev_count = 0
+            thickness = poly.get("thickness")
+            if thickness is not None:
+                self.annotator = sv.PolygonZoneAnnotator(
+                    polygon=self.zone.polygon,
+                    color=sv.Color(0, 255, 255),
+                    thickness=int(thickness),
+                )

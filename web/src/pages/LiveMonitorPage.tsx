@@ -32,7 +32,6 @@ function CameraFeed({ active }: { active: boolean }) {
     <div className="relative w-full rounded-xl overflow-hidden bg-zinc-950 border border-zinc-800 aspect-video flex items-center justify-center">
       {active ? (
         <>
-          {/* MJPEG stream placeholder */}
           <div className="absolute inset-0 bg-zinc-900 flex items-center justify-center">
             <div className="text-center space-y-3">
               <Camera className="h-12 w-12 text-zinc-600 mx-auto" />
@@ -109,7 +108,6 @@ export default function LiveMonitorPage() {
 
   const [startOpen, setStartOpen] = useState(false);
   const [stopOpen, setStopOpen] = useState(false);
-
   const runningSession = useMemo(
     () =>
       sessions?.find(
@@ -152,8 +150,6 @@ export default function LiveMonitorPage() {
         {/* Camera Feed */}
         <div className="xl:col-span-2 space-y-4">
           <CameraFeed active={isActive} />
-
-          {/* Recent Events Feed */}
           <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/30">
               <div className="flex items-center gap-2">
@@ -178,9 +174,7 @@ export default function LiveMonitorPage() {
           </div>
         </div>
 
-        {/* Right Panel */}
         <div className="space-y-3">
-          {/* Session Card */}
           <div className="rounded-xl border bg-card p-4 shadow-sm space-y-3">
             <div className="flex items-center gap-2">
               <Box className="h-4 w-4 text-muted-foreground" />
@@ -202,7 +196,6 @@ export default function LiveMonitorPage() {
             )}
           </div>
 
-          {/* Live Metrics */}
           <div className="rounded-xl border bg-card p-4 shadow-sm">
             <div className="text-center mb-4">
               <div className="text-6xl font-bold font-mono tracking-tight tabular-nums">
