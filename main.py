@@ -15,6 +15,7 @@ from trackers.byte_track import ByteTrackWrapper
 from utils.logger import setup_logger
 from state.runtime import RuntimeState
 from events.publisher import RedisPublisher
+from camera.factory import create_camera
 
 def load_config(path: str, schema_class):
     with open(path) as f:
@@ -33,10 +34,10 @@ def point_in_zone(pt, zone: np.ndarray) -> bool:
     return cv2.pointPolygonTest(zone.astype(np.float32), (float(pt[0]), float(pt[1])), False) >= 0
 
 
-def create_camera(source: Union[int, str]):
-    if source == "realsense":
-        from camera.realsense import RealSenseCamera
-        return RealSenseCamera("configs/camera.yaml")
+# def create_camera(source: Union[int, str]):
+#     if source == "realsense":
+#         from camera.realsense import RealSenseCamera
+#         return RealSenseCamera("configs/camera.yaml")
 
 def main():
     import argparse
