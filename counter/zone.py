@@ -4,20 +4,32 @@ import cv2
 import numpy as np
 import supervision as sv
 from state.runtime import RuntimeState
-from configs.schema import CounterConfig
+from configs.schema import CounterConfig, CameraConfig
 from counter.base import BaseCounter
 
 
 class ZoneCounter(BaseCounter):
 
-    def __init__(self, config_path: str = "configs/counter.yaml"):
+    def __init__(self, config_path: str = "configs/counter.yaml", camera_config_path: str = "configs/camera.yaml"):
         with open(config_path) as f:
             cfg = CounterConfig(**yaml.safe_load(f))
+            
+        with open(camera_config_path) as f:
+            camera_cfg = CameraConfig(**yaml.safe_load(f))
 
         if not cfg.polygon:
             raise ValueError("Polygon config missing in counter.yaml")
 
-        self.zone = np.array(cfg.polygon.points, dtype=np.int32)
+        self.base_width = 1280.0
+        self.base_height = 720.0
+        self.scale_x = camera_cfg.width / self.base_width
+        self.scale_y = camera_cfg.height / self.base_height
+
+        scaled_points = [
+            [int(x * self.scale_x), int(y * self.scale_y)] 
+            for x, y in cfg.polygon.points
+        ]
+        self.zone = np.array(scaled_points, dtype=np.int32)
         self.min_track_frames = cfg.min_track_frames
         self.thickness = cfg.polygon.thickness
 
@@ -154,4 +166,8 @@ class ZoneCounter(BaseCounter):
         if "thickness" in patch:
             self.thickness = int(patch["thickness"])
         if "polygon" in patch and "points" in patch["polygon"]:
-            self.zone = np.array(patch["polygon"]["points"], dtype=np.int32)
+            scaled_points = [
+                [int(x * self.scale_x), int(y * self.scale_y)] 
+                for x, y in patch["polygon"]["points"]
+            ]
+            self.zone = np.array(scaled_points, dtype=np.int32)
