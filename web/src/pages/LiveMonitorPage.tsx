@@ -114,10 +114,10 @@ export default function LiveMonitorPage() {
   const runningSession = useMemo(
     () =>
       sessions?.find(
-        (s) =>
+        (s: any) =>
           s.status === "running" &&
           (sessionParam ? s.id === sessionParam : true)
-      ) ?? sessions?.find((s) => s.status === "running"),
+      ) ?? sessions?.find((s: any) => s.status === "running"),
     [sessions, sessionParam]
   );
 
@@ -328,7 +328,7 @@ export default function LiveMonitorPage() {
         onConfirm={() => {
           if (runningSession) {
             stopSession.mutate(runningSession.id, {
-              onSuccess: (session) => {
+              onSuccess: (session: any) => {
                 setTotalCount(session.totalCount);
                 setStopOpen(false);
               },
