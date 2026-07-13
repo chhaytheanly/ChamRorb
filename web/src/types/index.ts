@@ -1,3 +1,5 @@
+import type { jsPDF } from "jspdf";
+
 export type SessionStatus = "running" | "stopped";
 
 export interface Session {
@@ -78,4 +80,38 @@ export interface LiveState {
   cameraConnected: boolean;
   lastEventTime: string | null;
   recentEvents: WsCountEvent[];
+}
+
+export type RgbColor = [number, number, number];
+
+export interface PdfColumn<T> {
+  header: string;
+  value: (row: T) => string | number;
+  align?: "left" | "center" | "right";
+  color?: (row: T) => RgbColor | undefined;
+  fontStyle?: "normal" | "bold" | "italic";
+}
+
+export interface PdfSummaryItem {
+  label: string;
+  value: string;
+  accent?: boolean;
+}
+
+export interface ExportPdfOptions<T> {
+  filename?: string;
+  title?: string;
+  subtitle?: string;
+  brandName?: string;
+  brandColor?: RgbColor;
+  logo?: string;
+  logoWidth?: number;
+  logoHeight?: number;
+  columns: PdfColumn<T>[];
+  rows: T[];
+  summary?: PdfSummaryItem[];
+  footerNote?: string;
+  customize?: (doc: jsPDF) => void;
+  onSuccess?: (count: number) => void;
+  onError?: (err: unknown) => void;
 }

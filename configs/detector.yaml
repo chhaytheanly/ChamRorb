@@ -1,4 +1,4 @@
-model: pyfarm_detection_v1.onnx
+model: fine_tuning_test.onnx
 device: cuda:0
 task: detect
 confidence: 0.2
