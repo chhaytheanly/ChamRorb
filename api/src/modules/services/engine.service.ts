@@ -15,6 +15,7 @@ type FieldRule = {
 const CONFIG_SCHEMA: Record<string, Record<string, FieldRule>> = {
   detector: {
     model: { type: "string" },
+    engine: { type: "string", enum: ["ultralytics", "fasterrcnn"] },
     device: { type: "string" },
     task: { type: "string", enum: ["detect", "obb"] },
     confidence: { type: "number", min: 0, max: 1 },

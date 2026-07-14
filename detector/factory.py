@@ -6,6 +6,7 @@ import yaml
 from configs.schema import DetectorConfig
 from detector.detector import Detector
 from detector.engine.ultralytics import UltralyticsEngine
+from detector.engine.fasterrcnn import FasterRCNNEngine
 
 
 def build_detector(config: Union[str, DetectorConfig] = "configs/detector.yaml") -> Detector:
@@ -24,12 +25,20 @@ def build_detector(config: Union[str, DetectorConfig] = "configs/detector.yaml")
             f"Model not found: {model_path}"
         )
 
-    engine = UltralyticsEngine(
-        model_path=str(model_path),
-        confidence=cfg.confidence,
-        iou_threshold=cfg.iou_threshold,
-        img_size=cfg.img_size,
-    )
+    if cfg.engine == "fasterrcnn":
+        engine = FasterRCNNEngine(
+            model_path=str(model_path),
+            confidence=cfg.confidence,
+            iou_threshold=cfg.iou_threshold,
+            device=cfg.device,
+        )
+    else:
+        engine = UltralyticsEngine(
+            model_path=str(model_path),
+            confidence=cfg.confidence,
+            iou_threshold=cfg.iou_threshold,
+            img_size=cfg.img_size,
+        )
 
     detector = Detector(cfg, engine)
 
