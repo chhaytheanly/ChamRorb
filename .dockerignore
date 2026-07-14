@@ -1,0 +1,6 @@
+api/**
+web/**
+
+api/
+web/
+*.log
