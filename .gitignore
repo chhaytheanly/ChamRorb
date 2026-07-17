@@ -13,3 +13,5 @@ storage/
 models/
 
 redis_data/
+
+docs/
