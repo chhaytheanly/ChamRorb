@@ -34,18 +34,18 @@ function CameraFeed({ active }: { active: boolean }) {
       {active ? (
         <>
           <div className="absolute inset-0 bg-zinc-900 flex items-center justify-center">
-            <div className="text-center space-y-3">
-              <Camera className="h-12 w-12 text-zinc-600 mx-auto" />
-              <p className="text-zinc-500 text-sm">
-                Camera stream at{" "}
-                <code className="bg-zinc-800 px-1 rounded">
-                  http://&lt;device&gt;:8080/stream
-                </code>
-              </p>
-              <p className="text-zinc-600 text-xs">
-                Embed MJPEG or WebRTC feed here
-              </p>
-            </div>
+            {active ? (
+              <img
+                src="/stream"
+                alt="Live camera"
+                className="w-full h-full object-contain"
+              />
+            ) : (
+              <div className="text-center space-y-3">
+                <Camera className="h-12 w-12 text-zinc-600 mx-auto" />
+                <p className="text-zinc-500 text-sm">No active stream</p>
+              </div>
+            )}
           </div>
           {/* Overlay */}
           <div className="absolute top-3 left-3 flex items-center gap-2">

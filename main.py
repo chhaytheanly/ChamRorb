@@ -16,6 +16,7 @@ from utils.logger import setup_logger
 from state.runtime import RuntimeState
 from events.publisher import RedisPublisher
 from camera.factory import create_camera
+from camera.camera_stream import start_stream_server
 
 def load_config(path: str, schema_class):
     with open(path) as f:
@@ -90,6 +91,8 @@ def main():
 
     runtime = RuntimeState()
     publisher = RedisPublisher()
+
+    start_stream_server(port=8081)
     
     if hasattr(counter, 'publisher') is False:
         counter.publisher = publisher
@@ -165,6 +168,10 @@ def main():
             session_text = f"Session: {runtime.session_name}" if runtime.running else "Session: PAUSED"
             cv2.putText(frame, session_text, (20, 210),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
+
+            ret, buffer = cv2.imencode('.jpg', frame, [int(cv2.IMWRITE_JPEG_QUALITY), 60])
+            if ret:
+                runtime.set_latest_frame(buffer.tobytes())
 
             if not args.headless:
                 cv2.imshow("Jetson Fastener Counter", frame)

@@ -27,6 +27,7 @@ class RuntimeState:
 
         self.lock = threading.Lock()
 
+        self.lastest_frame = None  # bytes (JPEG) for MJPEG stream
         self.redis_host = "localhost"
         self.redis_port = 6379
 
@@ -136,3 +137,15 @@ class RuntimeState:
                 "camera_connected": self.camera_connected,
                 "running": self.running,
             }
+        
+    def set_latest_frame(self, frame):
+        with self.lock:
+            self.lastest_frame = frame
+
+    def get_latest_frame(self):
+        with self.lock:
+            return self.lastest_frame
+    
+    def is_streaming(self):
+        with self.lock:
+            return self.running and self.lastest_frame is not None
