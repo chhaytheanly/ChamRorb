@@ -1,11 +1,10 @@
-from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import QStackedWidget, QVBoxLayout, QWidget
-
-from qfluentwidgets import Pivot
+from PyQt6.QtCore import pyqtSignal, Qt
+from PyQt6.QtWidgets import QVBoxLayout, QWidget, QScrollArea, QFrame
 
 from application.ui.config_editor.config_manager import ConfigManager
 from application.ui.config_editor.dynamic_form import DynamicConfigPage
 from configs.schema import DetectorConfig, TrackerConfig, CounterConfig
+from application.ui.components import PageHeader
 
 
 class TuningPage(QWidget):
@@ -14,63 +13,73 @@ class TuningPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._managers = []
-        self._page_map = {}
         self._build()
 
     def _build(self):
-        # 1. Main layout: breathable but tight margins, no nested spacing bloat
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 24)  # Clean, consistent outer margin
+        layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(16)
 
-        # 2. Replace QTabWidget with Fluent Pivot (borderless, modern tab bar)
-        self.pivot = Pivot(self)
-        
-        # 3. Stacked widget to hold the actual page content without extra frames
-        self.stacked_widget = QStackedWidget(self)
+        layout.addWidget(PageHeader(
+            "Engine Tuning",
+            "Configure detector, tracker, and counter parameters for the vision pipeline.",
+        ))
 
-        layout.addWidget(self.pivot)
-        layout.addWidget(self.stacked_widget)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setStyleSheet("""
+            QScrollArea { 
+                border: none; 
+                background: transparent; 
+            }
+            QScrollArea > QWidget > QWidget {
+                background: transparent;
+            }
+        """)
+        scroll.viewport().setStyleSheet("background: transparent;")
 
-        # 4. Configuration definitions
+        scroll_content = QWidget()
+        scroll_content.setStyleSheet("background: transparent;")
+        content_layout = QVBoxLayout(scroll_content)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(24) 
+
         configs = [
-            (
-                "detector", "Detector", "Detector Configuration",
-                "Tune detection model, confidence thresholds, inference settings.",
-                "configs/detector.yaml", DetectorConfig
-            ),
-            (
-                "tracker", "Tracker", "Tracker Configuration",
-                "Adjust tracking activation, buffer size, matching thresholds.",
-                "configs/tracker.yaml", TrackerConfig
-            ),
-            (
-                "counter", "Counter", "Counter Configuration",
-                "Set counting mode (line/polygon/zone), define region coordinates.",
-                "configs/counter.yaml", CounterConfig
-            ),
+            {
+                "title": "Detector Configuration",
+                "desc": "Tune detection model, confidence thresholds, and inference settings.",
+                "path": "configs/detector.yaml",
+                "schema": DetectorConfig,
+            },
+            {
+                "title": "Tracker Configuration",
+                "desc": "Adjust tracking activation, buffer size, and matching thresholds.",
+                "path": "configs/tracker.yaml",
+                "schema": TrackerConfig,
+            },
+            {
+                "title": "Counter Configuration",
+                "desc": "Set counting mode (line/polygon/zone) and define region coordinates.",
+                "path": "configs/counter.yaml",
+                "schema": CounterConfig,
+            },
         ]
 
-        # 5. Build pages and link Pivot to StackedWidget
-        for i, (route_key, tab_name, title, desc, path, schema) in enumerate(configs):
-            mgr = ConfigManager(path, schema)
-            
-            # Forward the config_saved signal cleanly
-            mgr.config_saved.connect(self.config_saved.emit)
-            self._managers.append(mgr)
-            
-            # Create the page
-            page = DynamicConfigPage(title, desc, mgr)
-            self.stacked_widget.addWidget(page)
-            self._page_map[route_key] = page
-            
-            # Add to Pivot
-            self.pivot.addItem(
-                routeKey=route_key,
-                text=tab_name,
-                onClick=lambda _, k=route_key: self.stacked_widget.setCurrentWidget(self._page_map[k])
+        for cfg in configs:
+            cm = ConfigManager(cfg["path"], cfg["schema"])
+            cm.config_saved.connect(lambda path, key=cfg["title"]: self.config_saved.emit(f"{key}: {path}"))
+            self._managers.append(cm)
+
+            page = DynamicConfigPage(
+                title=cfg["title"],
+                description=cfg["desc"],
+                config_manager=cm,
             )
             
-            # Select the first tab by default
-            if i == 0:
-                self.pivot.setCurrentItem(route_key)
+            content_layout.addWidget(page)
+
+        content_layout.addStretch()
+        scroll.setWidget(scroll_content)
+        layout.addWidget(scroll, 1)

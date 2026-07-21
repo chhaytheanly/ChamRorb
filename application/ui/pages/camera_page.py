@@ -15,7 +15,7 @@ class CameraPage(QWidget):
 
     def _build(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(24, 24, 24, 24)
 
         cm = ConfigManager("configs/camera.yaml", CameraConfig)
         cm.config_saved.connect(lambda p: self.config_saved.emit(p))

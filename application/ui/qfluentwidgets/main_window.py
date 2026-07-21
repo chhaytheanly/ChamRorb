@@ -103,9 +103,9 @@ class MainWindow(MSFluentWindow):
 
         self._source = source
         self._api_url = api_url.rstrip("/")
-        self._dark_mode = False
+        self._dark_mode = True
 
-        setTheme(Theme.LIGHT)
+        setTheme(Theme.DARK)
         setThemeColor("#2563eb")
 
         self._build_pages()

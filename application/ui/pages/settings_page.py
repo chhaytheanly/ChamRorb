@@ -1,24 +1,60 @@
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import pyqtSignal, Qt
 from PyQt6.QtWidgets import (
-    QFormLayout,
+    QFrame,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
-    QMessageBox,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 from qfluentwidgets import (
-    BodyLabel,
-    CardWidget,
     ComboBox,
+    LineEdit,
     PrimaryPushButton,
     PushButton,
+    SpinBox,
     StrongBodyLabel,
+    BodyLabel,
+    CaptionLabel,
 )
 
-from application.ui.components import ConnectionIndicator, PageHeader
+from application.ui.components import ConnectionIndicator, PageHeader, get_theme_color
+
+
+def _section_label(text: str, parent=None) -> QLabel:
+    lbl = QLabel(text, parent)
+    lbl.setStyleSheet(
+        f"color: {get_theme_color('text_accent')}; font-size: 11px; font-weight: 700; "
+        f"letter-spacing: 1px; text-transform: uppercase; padding-bottom: 4px;"
+    )
+    return lbl
+
+
+def _separator(parent=None) -> QFrame:
+    sep = QFrame(parent)
+    sep.setFrameShape(QFrame.Shape.NoFrame)
+    sep.setFixedHeight(1)
+    sep.setStyleSheet(f"background: {get_theme_color('border_subtle')};")
+    return sep
+
+
+def _field_row(label_text: str, widget: QWidget, description: str = "", parent=None) -> QVBoxLayout:
+    """Flat field row: label above input."""
+    outer = QVBoxLayout()
+    outer.setContentsMargins(0, 0, 0, 0)
+    outer.setSpacing(4)
+
+    lbl = CaptionLabel(label_text, parent)
+    lbl.setStyleSheet(f"color: {get_theme_color('text_secondary')}; font-weight: 600;")
+    outer.addWidget(lbl)
+
+    if description:
+        desc = BodyLabel(description, parent)
+        desc.setStyleSheet(f"color: {get_theme_color('text_muted')}; font-size: 11px;")
+        desc.setWordWrap(True)
+        outer.addWidget(desc)
+
+    outer.addWidget(widget)
+    return outer
 
 
 class SettingsPage(QWidget):
@@ -29,134 +65,154 @@ class SettingsPage(QWidget):
         self._build_ui()
 
     def _build_ui(self):
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(20)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(28, 24, 28, 24)
+        root.setSpacing(0)
 
-        layout.addWidget(
-            PageHeader(
-                "Settings",
-                "Configure API connection, Redis, appearance, and engine sync.",
-            )
-        )
+        root.addWidget(PageHeader(
+            "Settings",
+            "Configure API connection, Redis, appearance, and engine sync.",
+        ))
 
-        conn_card = CardWidget(self)
-        conn_layout = QVBoxLayout(conn_card)
-        conn_layout.setContentsMargins(20, 18, 20, 18)
-        conn_layout.setSpacing(12)
+        # Scrollable body
+        scroll = QWidget()
+        scroll.setStyleSheet("background: transparent;")
+        body = QVBoxLayout(scroll)
+        body.setContentsMargins(0, 16, 0, 0)
+        body.setSpacing(0)
 
-        conn_layout.addWidget(StrongBodyLabel("Connection", conn_card))
+        # ── Connection ────────────────────────────────────────────
+        body.addWidget(_section_label("CONNECTION"))
 
-        form = QFormLayout()
-        form.setLabelAlignment(
-            __import__("PyQt6.QtCore", fromlist=["Qt"]).Qt.AlignmentFlag.AlignRight
-        )
-        form.setHorizontalSpacing(14)
-        form.setVerticalSpacing(10)
-
-        self.api_url_input = QLineEdit(conn_card)
+        self.api_url_input = LineEdit(scroll)
         self.api_url_input.setText("http://localhost:3000")
         self.api_url_input.setPlaceholderText("http://localhost:3000")
-        form.addRow("API URL", self.api_url_input)
+        self.api_url_input.setFixedHeight(36)
+        body.addLayout(_field_row("API URL", self.api_url_input, parent=scroll))
 
-        self.redis_host_input = QLineEdit(conn_card)
+        row_redis = QHBoxLayout()
+        row_redis.setSpacing(12)
+
+        self.redis_host_input = LineEdit(scroll)
         self.redis_host_input.setText("localhost")
-        form.addRow("Redis host", self.redis_host_input)
+        self.redis_host_input.setPlaceholderText("localhost")
+        self.redis_host_input.setFixedHeight(36)
 
-        self.redis_port_input = QSpinBox(conn_card)
+        self.redis_port_input = SpinBox(scroll)
         self.redis_port_input.setRange(1, 65535)
         self.redis_port_input.setValue(6379)
-        form.addRow("Redis port", self.redis_port_input)
+        self.redis_port_input.setFixedHeight(36)
 
-        self.poll_interval_input = QSpinBox(conn_card)
+        host_field = _field_row("Redis Host", self.redis_host_input, parent=scroll)
+        row_redis.addLayout(host_field)
+        port_field = _field_row("Redis Port", self.redis_port_input, parent=scroll)
+        row_redis.addLayout(port_field)
+        body.addLayout(row_redis)
+
+        self.poll_interval_input = SpinBox(scroll)
         self.poll_interval_input.setRange(1000, 30000)
         self.poll_interval_input.setValue(5000)
-        self.poll_interval_input.setSuffix(" ms")
-        form.addRow("Poll interval", self.poll_interval_input)
+        self.poll_interval_input.setFixedHeight(36)
+        body.addLayout(_field_row("Poll interval (ms)", self.poll_interval_input, parent=scroll))
 
-        conn_layout.addLayout(form)
-
+        # Status indicators
         status_row = QHBoxLayout()
-        self.api_indicator = ConnectionIndicator("API", conn_card)
-        self.ws_indicator = ConnectionIndicator("WebSocket", conn_card)
-        self.redis_indicator = ConnectionIndicator("Redis", conn_card)
+        status_row.setSpacing(16)
+        self.api_indicator = ConnectionIndicator("API", scroll)
+        self.ws_indicator = ConnectionIndicator("WebSocket", scroll)
+        self.redis_indicator = ConnectionIndicator("Redis", scroll)
         status_row.addWidget(self.api_indicator)
         status_row.addWidget(self.ws_indicator)
         status_row.addWidget(self.redis_indicator)
         status_row.addStretch()
-        conn_layout.addLayout(status_row)
+        body.addLayout(status_row)
 
+        body.addSpacing(6)
+
+        # Save button
         btn_row = QHBoxLayout()
-        self.save_conn_button = PrimaryPushButton("Save connection")
+        btn_row.setContentsMargins(0, 4, 0, 0)
+        self.save_conn_button = PrimaryPushButton("Save connection", scroll)
+        self.save_conn_button.setFixedHeight(34)
         self.save_conn_button.clicked.connect(self._on_save_connection)
         btn_row.addWidget(self.save_conn_button)
         btn_row.addStretch()
-        conn_layout.addLayout(btn_row)
+        body.addLayout(btn_row)
 
-        layout.addWidget(conn_card)
+        body.addSpacing(8)
+        body.addWidget(_separator(scroll))
+        body.addSpacing(8)
 
-        theme_card = CardWidget(self)
-        theme_layout = QVBoxLayout(theme_card)
-        theme_layout.setContentsMargins(20, 18, 20, 18)
-        theme_layout.setSpacing(12)
-        theme_layout.addWidget(StrongBodyLabel("Appearance", theme_card))
+        body.addWidget(_section_label("APPEARANCE"))
 
-        theme_form = QFormLayout()
-        theme_form.setLabelAlignment(
-            __import__("PyQt6.QtCore", fromlist=["Qt"]).Qt.AlignmentFlag.AlignRight
-        )
-        theme_form.setHorizontalSpacing(14)
-
-        self.theme_combo = ComboBox(theme_card)
+        self.theme_combo = ComboBox(scroll)
         self.theme_combo.addItems(["Light", "Dark", "System"])
-        theme_form.addRow("Theme", self.theme_combo)
+        self.theme_combo.setFixedHeight(36)
+        body.addLayout(_field_row("Theme", self.theme_combo, parent=scroll))
 
-        self.accent_input = QLineEdit(theme_card)
-        self.accent_input.setText("#2563eb")
-        self.accent_input.setPlaceholderText("#2563eb")
-        theme_form.addRow("Accent color", self.accent_input)
+        self.accent_input = LineEdit(scroll)
+        self.accent_input.setText("#2563EB")
+        self.accent_input.setPlaceholderText("#2563EB")
+        self.accent_input.setFixedHeight(36)
+        body.addLayout(_field_row("Accent color", self.accent_input, "Hex color code.", parent=scroll))
 
-        theme_layout.addLayout(theme_form)
-        layout.addWidget(theme_card)
+        body.addSpacing(8)
+        body.addWidget(_separator(scroll))
+        body.addSpacing(8)
 
-        sync_card = CardWidget(self)
-        sync_layout = QVBoxLayout(sync_card)
-        sync_layout.setContentsMargins(20, 18, 20, 18)
-        sync_layout.setSpacing(12)
-        sync_layout.addWidget(StrongBodyLabel("Engine sync", sync_card))
-        sync_layout.addWidget(
+        body.addWidget(_section_label("ENGINE SYNC"))
+
+        body.addWidget(
             BodyLabel(
                 "Pull engine configuration from the Express.js API and apply locally.",
-                sync_card,
+                scroll,
             )
         )
 
         sync_btn_row = QHBoxLayout()
-        self.pull_config_button = PushButton("Pull from API")
+        sync_btn_row.setSpacing(10)
+        self.pull_config_button = PushButton("Pull from API", scroll)
+        self.pull_config_button.setFixedHeight(34)
         self.pull_config_button.clicked.connect(self._on_pull_config)
         sync_btn_row.addWidget(self.pull_config_button)
 
-        self.push_config_button = PushButton("Push to API")
+        self.push_config_button = PushButton("Push to API", scroll)
+        self.push_config_button.setFixedHeight(34)
         self.push_config_button.clicked.connect(self._on_push_config)
         sync_btn_row.addWidget(self.push_config_button)
         sync_btn_row.addStretch()
-        sync_layout.addLayout(sync_btn_row)
-        layout.addWidget(sync_card)
+        body.addLayout(sync_btn_row)
 
-        about_card = CardWidget(self)
-        about_layout = QVBoxLayout(about_card)
-        about_layout.setContentsMargins(20, 18, 20, 18)
-        about_layout.setSpacing(8)
-        about_layout.addWidget(StrongBodyLabel("About", about_card))
-        about_layout.addWidget(BodyLabel("PyFarm Jetson Fastener Counter v1.0", about_card))
-        about_layout.addWidget(
-            BodyLabel(
-                "Desktop application powered by PyQt6 + qfluentwidgets.",
-                about_card,
-            )
+        body.addSpacing(8)
+        body.addWidget(_separator(scroll))
+        body.addSpacing(8)
+
+        body.addWidget(_section_label("ABOUT"))
+
+        version_lbl = BodyLabel("PyFarm Jetson Fastener Counter v1.0", scroll)
+        version_lbl.setStyleSheet(f"color: {get_theme_color('text_secondary')};")
+        body.addWidget(version_lbl)
+
+        desc_lbl = CaptionLabel(
+            "Desktop application powered by PyQt6 + qfluentwidgets.", scroll
         )
-        layout.addWidget(about_card)
-        layout.addStretch()
+        desc_lbl.setStyleSheet(f"color: {get_theme_color('text_muted')};")
+        body.addWidget(desc_lbl)
+
+        body.addStretch()
+
+        root.addWidget(scroll, 1)
+
+        self.redis_port_input.setStyleSheet(
+            f"SpinBox {{ background: {get_theme_color('bg_input')}; color: {get_theme_color('text_primary')}; "
+            f"border: 1px solid {get_theme_color('border_subtle')}; border-radius: 4px; padding: 0 8px; "
+            f"font-family: 'JetBrains Mono', monospace; font-size: 13px; }}"
+        )
+        self.poll_interval_input.setStyleSheet(
+            f"SpinBox {{ background: {get_theme_color('bg_input')}; color: {get_theme_color('text_primary')}; "
+            f"border: 1px solid {get_theme_color('border_subtle')}; border-radius: 4px; padding: 0 8px; "
+            f"font-family: 'JetBrains Mono', monospace; font-size: 13px; }}"
+        )
 
     def set_connection_status(self, api: bool, ws: bool, redis: bool):
         self.api_indicator.set_status(api)
@@ -186,10 +242,8 @@ class SettingsPage(QWidget):
 
     def _on_pull_config(self):
         from PyQt6.QtWidgets import QApplication
-
         QApplication.instance().setProperty("pending_pull_config", True)
 
     def _on_push_config(self):
         from PyQt6.QtWidgets import QApplication
-
         QApplication.instance().setProperty("pending_push_config", True)

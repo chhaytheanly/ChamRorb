@@ -1,19 +1,17 @@
-from typing import Tuple
-
-from pydantic import BaseModel
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QFrame,
     QHBoxLayout,
-    QLabel,
-    QPushButton,
-    QScrollArea,
     QVBoxLayout,
     QWidget,
+    QScrollArea,
+    QFrame,
 )
+
+from qfluentwidgets import PrimaryPushButton, PushButton, InfoBar, InfoBarPosition
 
 from application.ui.config_editor.config_manager import ConfigManager
 from application.ui.config_editor.field_factory import make_nested_form
-from qfluentwidgets import CardWidget, PrimaryPushButton, PushButton
+from application.ui.components import get_theme_color, PageHeader  # Reuse your existing component!
 
 
 class DynamicConfigPage(QWidget):
@@ -29,50 +27,68 @@ class DynamicConfigPage(QWidget):
         self._config_manager = config_manager
         self._title = title
         self._description = description
-        self._getters = None
+        self._collect_values = None
         self._build()
 
     def _build(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(16)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
 
-        header = QLabel(self._title)
-        header.setStyleSheet("font-size: 22px; font-weight: 700;")
+        header = PageHeader(self._title, self._description)
         layout.addWidget(header)
-
-        desc = QLabel(self._description)
-        desc.setStyleSheet("color: #757575;")
-        desc.setWordWrap(True)
-        layout.addWidget(desc)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setStyleSheet("QScrollArea { border: none; background: transparent; }")
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setStyleSheet("""
+            QScrollArea { 
+                border: none; 
+                background: transparent; 
+            }
+            QScrollArea > QWidget > QWidget {
+                background: transparent;
+            }
+        """)
+
+        scroll.viewport().setStyleSheet("background: transparent;")
 
         self._form_container = QWidget()
         self._form_container.setStyleSheet("background: transparent;")
+        
         self._form_layout = QVBoxLayout(self._form_container)
-        self._form_layout.setContentsMargins(0, 0, 0, 0)
-        self._form_layout.setSpacing(12)
+
+        self._form_layout.setContentsMargins(16, 8, 16, 16)
+        self._form_layout.setSpacing(16)
 
         scroll.setWidget(self._form_container)
         layout.addWidget(scroll, 1)
 
-        btn_row = QHBoxLayout()
-        btn_row.setSpacing(8)
+        btn_separator = QFrame()
+        btn_separator.setFrameShape(QFrame.Shape.HLine)  
+        btn_separator.setFrameShadow(QFrame.Shadow.Plain)
+        btn_separator.setStyleSheet(f"background: {get_theme_color('border_subtle')}; border: none; max-height: 1px;")
+        layout.addWidget(btn_separator)
 
-        self._save_btn = PrimaryPushButton("Save changes")
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(12)
+        btn_row.setContentsMargins(16, 8, 16, 12)
+
+        self._save_btn = PrimaryPushButton("Save Changes")
+        self._save_btn.setFixedHeight(36)
         self._save_btn.clicked.connect(self._save)
         btn_row.addWidget(self._save_btn)
 
-        self._reset_btn = PushButton("Reset")
+        self._reset_btn = PushButton("Reset to Defaults")
+        self._reset_btn.setFixedHeight(36)
+        self._reset_btn.setToolTip("Discard unsaved changes and reload from file")
         self._reset_btn.clicked.connect(self._reload)
         btn_row.addWidget(self._reset_btn)
 
         btn_row.addStretch()
         layout.addLayout(btn_row)
+
 
         self._reload()
 
@@ -82,19 +98,50 @@ class DynamicConfigPage(QWidget):
             if item and item.widget():
                 item.widget().deleteLater()
 
-        instance = self._config_manager.load()
-        widget, collect_values = make_nested_form(instance)
-        self._collect_values = collect_values
-        self._form_layout.addWidget(widget)
+        try:
+            instance = self._config_manager.load()
+            
+
+            widget, collect_values = make_nested_form(instance, compact=False)
+            
+            self._collect_values = collect_values
+            self._form_layout.addWidget(widget)
+            
+        except Exception as e:
+            print(f"[DynamicConfigPage] Failed to load config form: {e}")
+            error_label = QWidget()
+            error_layout = QVBoxLayout(error_label)
+            lbl = QLabel(f"Error loading configuration: {e}")
+            lbl.setStyleSheet(f"color: {get_theme_color('danger')};")
+            error_layout.addWidget(lbl)
+            self._form_layout.addWidget(error_label)
 
     def _save(self):
         if self._collect_values is None:
             return
 
-        raw = self._collect_values()
-        current = self._config_manager.current
-        if current is None:
-            return
+        try:
+            raw = self._collect_values()
+            current = self._config_manager.current
+            if current is None:
+                return
 
-        updated = current.model_copy(update=raw)
-        self._config_manager.save(updated)
+            updated = current.model_copy(update=raw)
+            self._config_manager.save(updated)
+            
+            InfoBar.success(
+                title="Saved",
+                content="Configuration updated successfully.",
+                parent=self,
+                duration=2000,
+                position=InfoBarPosition.BOTTOM_RIGHT
+            )
+        except Exception as e:
+            print(f"[DynamicConfigPage] Failed to save config: {e}")
+            InfoBar.error(
+                title="Save Failed",
+                content=str(e),
+                parent=self,
+                duration=3000,
+                position=InfoBarPosition.BOTTOM_RIGHT
+            )
