@@ -26,8 +26,9 @@ class RuntimeState:
         self.pipeline = None
 
         self.lock = threading.Lock()
-
-        self.lastest_frame = None  # bytes (JPEG) for MJPEG stream
+        self.raw_frame = None
+        self.annotated_frame = None
+        self.latest_frame = None
         self.redis_host = "localhost"
         self.redis_port = 6379
 
@@ -138,14 +139,32 @@ class RuntimeState:
                 "running": self.running,
             }
         
-    def set_latest_frame(self, frame):
+    def set_raw_frame(self, frame):
         with self.lock:
-            self.lastest_frame = frame
+            self.raw_frame = frame.copy()
 
+    def get_raw_frame(self):
+        with self.lock:
+
+            if self.raw_frame is None:
+                return None
+            
+            return self.raw_frame.copy()
+  
+    def get_annotated_frame(self):
+        with self.lock:
+            if self.annotated_frame is None: 
+                return None
+            return self.annotated_frame.copy()
+        
+    def set_annotated_frame(self, frame):
+        with self.lock:
+            self.annotated_frame = frame.copy()
+        
+    def set_latest_frame(self, frame_bytes):
+        with self.lock:
+            self.latest_frame = frame_bytes
+            
     def get_latest_frame(self):
         with self.lock:
-            return self.lastest_frame
-    
-    def is_streaming(self):
-        with self.lock:
-            return self.running and self.lastest_frame is not None
+            return self.latest_frame
