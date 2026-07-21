@@ -17,6 +17,9 @@ from state.runtime import RuntimeState
 from events.publisher import RedisPublisher
 from camera.factory import create_camera
 from camera.camera_stream import start_stream_server
+from workers.camera_worker import CameraWorker
+from workers.inference_worker import InferenceWorker
+from workers.stream_worker import StreamWorker
 
 def load_config(path: str, schema_class):
     with open(path) as f:
@@ -113,85 +116,126 @@ def main():
     logger.info("Inference loop started. Headless=%s", args.headless)
     logger.info("Press 'q' to quit, 'r' to reset count (GUI mode)")
 
-    try:
-        while True:
-            frame = camera.get_frame()
-            if frame is None:
-                continue
 
-            frame_count += 1
-            now = time.perf_counter()
-            dt = now - last_tick
-            last_tick = now
-            if dt > 0:
-                current_fps = 1.0 / dt
-                fps = current_fps if fps == 0.0 else (fps * 0.9 + current_fps * 0.1)
+    if args.headless:
+        logger.info("Starting headless threaded pipeline...")
+        
+        camera_worker = CameraWorker(runtime, camera)
+        inference_worker = InferenceWorker(
+            runtime=runtime,
+            detector=detector,
+            tracker=tracker,
+            counter=counter,
+            publisher=publisher,
+            counter_cfg=cnt_cfg
+        )
+        stream_worker = StreamWorker(runtime=runtime)
+        
+        camera_worker.start()
+        inference_worker.start()
+        stream_worker.start()
+        
+        logger.info("Headless pipeline running. Press Ctrl+C to stop.")
+        
+        try:
+            while True:
+                time.sleep(1) 
+                if frame_count % 100 == 0:
+                    logger.debug(f"Pipeline active. FPS: {runtime.fps:.1f}")
+                    
+        except KeyboardInterrupt:
+            logger.info("Interrupted by user. Initiating graceful shutdown...")
+
+            camera_worker.running = False
+            inference_worker.running = False
+            stream_worker.running = False
+            
+            camera_worker.join(timeout=2.0)
+            inference_worker.join(timeout=2.0)
+            stream_worker.join(timeout=2.0)
+            
+        finally:
+            camera.stop()
+            logger.info("Application shut down cleanly.")
+
+    else:
+        logger.info("Starting GUI pipeline...")
+        try:
+            while True:
+                frame = camera.get_frame()
+                if frame is None:
+                    continue
+
+                frame_count += 1
+                now = time.perf_counter()
+                dt = now - last_tick
+                last_tick = now
+                if dt > 0:
+                    current_fps = 1.0 / dt
+                    fps = current_fps if fps == 0.0 else (fps * 0.9 + current_fps * 0.1)
+                    
+                runtime.fps = fps
+                runtime.camera_connected = True
                 
-            runtime.fps = fps
-            runtime.camera_connected = True
-            
-            if frame_count % 50 == 0:
-                publisher.publish_health(fps=fps, camera_connected=True)
+                if frame_count % 50 == 0:
+                    publisher.publish_health(fps=fps, camera_connected=True)
 
-            run_inference = frame_count % max(1, detector.infer_every) == 0
-            if run_inference:
-                raw_detections, last_inference_ms = detector.predict(frame)
-                raw_det_count = len(raw_detections)
-                tracks = tracker.update(raw_detections)
-                filtered_det_count = len(tracks)
-                last_tracks = tracks
-            else:
-                tracks = last_tracks
+                run_inference = frame_count % max(1, detector.infer_every) == 0
+                if run_inference:
+                    raw_detections, last_inference_ms = detector.predict(frame)
+                    raw_det_count = len(raw_detections)
+                    tracks = tracker.update(raw_detections)
+                    filtered_det_count = len(tracks)
+                    last_tracks = tracks
+                else:
+                    tracks = last_tracks
 
-            if cnt_cfg.mode == "zone":
-                counter.update(tracks)
-                counter.annotate(frame, tracks)
-                total = getattr(counter, "total_count", 0)
-            elif cnt_cfg.mode in ["line", "polygon"]:
-                counter.update(tracks)
-                counter.annotate(frame)
-                total = getattr(counter, "total_count", 0)
-            else:
-                total = 0
+                if cnt_cfg.mode == "zone":
+                    counter.update(tracks)
+                    counter.annotate(frame, tracks)
+                    total = getattr(counter, "total_count", 0)
+                elif cnt_cfg.mode in ["line", "polygon"]:
+                    counter.update(tracks)
+                    counter.annotate(frame)
+                    total = getattr(counter, "total_count", 0)
+                else:
+                    total = 0
 
-            cv2.putText(frame, f"Count: {total}", (20, 50),
-                        cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 255, 0), 3)
-            cv2.putText(frame, f"Infer: {last_inference_ms:.1f} ms", (20, 90),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
-            cv2.putText(frame, f"Tracks: {len(tracks)}", (20, 120),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
-            cv2.putText(frame, f"FPS: {fps:.1f}", (20, 150),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
-            cv2.putText(frame, f"Det: {raw_det_count}/{filtered_det_count}", (20, 180),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
-            
-            session_text = f"Session: {runtime.session_name}" if runtime.running else "Session: PAUSED"
-            cv2.putText(frame, session_text, (20, 210),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
+                cv2.putText(frame, f"Count: {total}", (20, 50),
+                            cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 255, 0), 3)
+                cv2.putText(frame, f"Infer: {last_inference_ms:.1f} ms", (20, 90),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
+                cv2.putText(frame, f"Tracks: {len(tracks)}", (20, 120),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
+                cv2.putText(frame, f"FPS: {fps:.1f}", (20, 150),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
+                cv2.putText(frame, f"Det: {raw_det_count}/{filtered_det_count}", (20, 180),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
+                
+                session_text = f"Session: {runtime.session_name}" if runtime.running else "Session: PAUSED"
+                cv2.putText(frame, session_text, (20, 210),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
+                
 
-            ret, buffer = cv2.imencode('.jpg', frame, [int(cv2.IMWRITE_JPEG_QUALITY), 60])
-            if ret:
-                runtime.set_latest_frame(buffer.tobytes())
-
-            if not args.headless:
-                cv2.imshow("Jetson Fastener Counter", frame)
+                cv2.imshow("Fastener Counter", frame)
                 key = cv2.waitKey(1) & 0xFF
-                if key == ord("q"):
+                if key == ord('q'):
+                    logger.info("Quit requested by user.")
                     break
-                elif key == ord("r"):
-                    counter.reset()
-                    logger.info("Counter reset")
-            else:
-                if frame_count % 150 == 0:
-                    cv2.imwrite("storage/debug_latest.jpg", frame)
+                elif key == ord('r'):
+                    if hasattr(counter, 'reset'):
+                        counter.reset()
+                        logger.info("Counter reset.")
+                    else:
+                        logger.warning("Counter does not have a reset method.")
 
-    except KeyboardInterrupt:
-        logger.info("Interrupted by user.")
-    finally:
-        camera.stop()
-        if not args.headless:
-            cv2.destroyAllWindows()
-        logger.info("Application shut down.")
+        except KeyboardInterrupt:
+            logger.info("Interrupted by user.")
+        finally:
+            camera.stop()
+            if not args.headless:
+                cv2.destroyAllWindows()
+            logger.info("Application shut down.")
 
 
 if __name__ == "__main__":

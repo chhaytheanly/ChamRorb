@@ -1,8 +1,7 @@
 import threading
-
 import cv2
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-
+import time
 from state.runtime import RuntimeState
 
 runtime = RuntimeState()
@@ -22,7 +21,7 @@ class StreamHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
         boundary = b"--frame\r\n"
-        import time
+        
         try:
             while True:
                 frame = runtime.get_latest_frame()
