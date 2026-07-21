@@ -1,18 +1,14 @@
+"""Background polling of the Express.js API for system status."""
+
 import json
 import time
 import urllib.request
-from typing import Optional
+
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
 
 class ApiPollThread(QThread):
-    """
-    Polls the Express.js API in a background thread for system status.
-    Emits status_ready(dict) with connection state and session info.
-    Never blocks the main GUI thread.
-    """
-
     status_ready = pyqtSignal(dict)
 
     def __init__(self, api_url: str = "http://localhost:3000", interval_ms: int = 5000, parent=None):
@@ -20,6 +16,9 @@ class ApiPollThread(QThread):
         self.api_url = api_url.rstrip("/")
         self.interval = interval_ms / 1000.0
         self._running = True
+
+    def update_url(self, new_url: str):
+        self.api_url = new_url.rstrip("/")
 
     def run(self):
         while self._running:

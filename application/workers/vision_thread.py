@@ -22,7 +22,6 @@ from trackers.byte_track import ByteTrackWrapper
 
 
 class VisionThread(QThread):
-
     frame_ready = pyqtSignal(QImage)
     stats_ready = pyqtSignal(dict)
     session_error = pyqtSignal(str)
@@ -98,6 +97,8 @@ class VisionThread(QThread):
         last_frame_emit = 0.0
         last_stats_emit = 0.0
         fps = 0.0
+        total_detections = 0
+        uptime_start = time.time()
 
         while self._running:
             if self._config_reload_requested:
@@ -146,6 +147,7 @@ class VisionThread(QThread):
                 tracks = tracker.update(raw_detections)
                 filtered_det_count = len(tracks)
                 last_tracks = tracks
+                total_detections += filtered_det_count
             else:
                 tracks = last_tracks
 
@@ -159,20 +161,11 @@ class VisionThread(QThread):
             total = getattr(counter, "total_count", 0)
             runtime.current_count = total
 
-            # ZoneCounter publishes count events internally via counter.publisher.
-            # Line/PolygonCounter do not — the Express JS API handles them via
-            # periodic health events and total count queries.
-            # This matches the old main.py cv2.imshow GUI behavior exactly.
-
-            # GUI events are queued across threads. Limit images to 30 fps and
-            # telemetry to 10 Hz so inference can never flood the UI queue.
             ui_now = time.perf_counter()
             if ui_now - last_frame_emit >= 1 / 30:
                 rgb_image = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 h, w, ch = rgb_image.shape
                 bytes_per_line = ch * w
-                # Own the pixel data before emitting; the NumPy frame buffer is
-                # reused on the next loop iteration.
                 qimage = QImage(
                     rgb_image.data, w, h, bytes_per_line, QImage.Format.Format_RGB888
                 ).copy()
@@ -180,6 +173,7 @@ class VisionThread(QThread):
                 last_frame_emit = ui_now
 
             if ui_now - last_stats_emit >= 0.1:
+                uptime_seconds = int(time.time() - uptime_start)
                 self.stats_ready.emit(
                     {
                         "count": total,
@@ -188,11 +182,20 @@ class VisionThread(QThread):
                         "tracks": len(tracks) if tracks is not None else 0,
                         "raw_detections": raw_det_count,
                         "filtered_detections": filtered_det_count,
+                        "total_detections": total_detections,
                         "running": runtime.running,
                         "session_name": runtime.session_name or "",
                         "session_id": runtime.active_session_id or "",
                         "camera_connected": runtime.camera_connected,
                         "redis_connected": publisher.redis_client is not None,
+                        "frame_count": frame_count,
+                        "uptime": uptime_seconds,
+                        "model": det_cfg.model,
+                        "engine": det_cfg.engine,
+                        "device": det_cfg.device,
+                        "confidence": det_cfg.confidence,
+                        "img_size": det_cfg.img_size,
+                        "counter_mode": cnt_cfg.mode,
                     }
                 )
                 last_stats_emit = ui_now
@@ -218,9 +221,10 @@ class VisionThread(QThread):
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=5):
-                pass
-            self.session_completed.emit("started", name)
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                result = json.loads(resp.read().decode())
+                session_id = result.get("id", "")
+                self.session_completed.emit("started", name)
         except Exception as e:
             self.session_error.emit(f"Session start failed: {e}")
 

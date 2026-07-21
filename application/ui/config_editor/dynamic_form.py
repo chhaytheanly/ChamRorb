@@ -17,10 +17,6 @@ from qfluentwidgets import CardWidget, PrimaryPushButton, PushButton
 
 
 class DynamicConfigPage(QWidget):
-    """
-    Reads a Pydantic model + ConfigManager, renders the form dynamically,
-    and writes back to YAML on save. No field definitions are hardcoded here.
-    """
 
     def __init__(
         self,

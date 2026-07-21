@@ -2,7 +2,14 @@ from __future__ import annotations
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QImage
-from PyQt6.QtWidgets import QDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (
+    QDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QVBoxLayout,
+)
 
 from qfluentwidgets import (
     FluentIcon as FIF,
@@ -17,6 +24,7 @@ from qfluentwidgets import (
     setTheme,
     setThemeColor,
 )
+from qfluentwidgets.common.icon import toQIcon
 
 from application.ui.pages.camera_page import CameraPage
 from application.ui.pages.dashboard_page import DashboardPage
@@ -29,7 +37,8 @@ from application.workers.session_thread import SessionListThread
 
 
 def _icon(name: str, fallback):
-    return getattr(FIF, name, fallback)
+    icon = getattr(FIF, name, fallback)
+    return toQIcon(icon)
 
 
 class StartSessionDialog(QDialog):
@@ -60,7 +69,7 @@ class StartSessionDialog(QDialog):
 
         self.operator_input = LineEdit(self)
         self.operator_input.setText("local")
-        self.operator_input.setPlaceholderText("Operator")
+        self.operator_input.setPlaceholderText("Operator name")
         form.addRow("Operator", self.operator_input)
 
         layout.addLayout(form)
@@ -83,15 +92,19 @@ class StartSessionDialog(QDialog):
 
 
 class MainWindow(MSFluentWindow):
-    def __init__(self, source: str = "realsense", api_url: str = "http://localhost:3000", parent=None):
+    def __init__(
+        self,
+        source: str = "realsense",
+        api_url: str = "http://localhost:3000",
+        parent=None,
+    ):
         super().__init__(parent)
         self.setWindowTitle("Jetson Fastener Counter - PyFarm")
-        self.setMinimumSize(1024, 768)
+        self.setMinimumSize(1100, 780)
 
         self._source = source
         self._api_url = api_url.rstrip("/")
         self._dark_mode = False
-        self._pages: dict[str, QWidget] = {}
 
         setTheme(Theme.LIGHT)
         setThemeColor("#2563eb")
@@ -121,23 +134,37 @@ class MainWindow(MSFluentWindow):
         self.tuning_page.config_saved.connect(self._on_config_saved)
         self.camera_page.config_saved.connect(self._on_config_saved)
         self.history_page.refresh_requested.connect(self._load_history)
-
-        self._pages = {
-            "dashboard": self.dashboard_page,
-            "live": self.live_page,
-            "history": self.history_page,
-            "tuning": self.tuning_page,
-            "camera": self.camera_page,
-            "settings": self.settings_page,
-        }
+        self.history_page.delete_requested.connect(self._on_delete_session)
+        self.settings_page.settings_changed.connect(self._on_settings_changed)
 
     def _build_navigation(self):
-        self.addSubInterface(self.dashboard_page, _icon("HOME", FIF.SETTING), "Dashboard")
-        self.addSubInterface(self.live_page, _icon("PLAY", FIF.SETTING), "Live Count")
-        self.addSubInterface(self.history_page, _icon("HISTORY", FIF.SETTING), "History")
-        self.addSubInterface(self.tuning_page, _icon("SETTING", FIF.SETTING), "Engine Tuning", NavigationItemPosition.BOTTOM)
-        self.addSubInterface(self.camera_page, _icon("VIDEO", FIF.SETTING), "Camera Setup", NavigationItemPosition.BOTTOM)
-        self.addSubInterface(self.settings_page, _icon("SETTING", FIF.SETTING), "Settings", NavigationItemPosition.BOTTOM)
+        self.addSubInterface(
+            self.dashboard_page, _icon("HOME", FIF.SETTING), "Dashboard"
+        )
+        self.addSubInterface(
+            self.live_page, _icon("PLAY", FIF.SETTING), "Live Count"
+        )
+        self.addSubInterface(
+            self.history_page, _icon("HISTORY", FIF.SETTING), "History"
+        )
+        self.addSubInterface(
+            self.tuning_page,
+            _icon("SETTING", FIF.SETTING),
+            "Engine Tuning",
+            NavigationItemPosition.BOTTOM,
+        )
+        self.addSubInterface(
+            self.camera_page,
+            _icon("VIDEO", FIF.SETTING),
+            "Camera Setup",
+            NavigationItemPosition.BOTTOM,
+        )
+        self.addSubInterface(
+            self.settings_page,
+            _icon("SETTING", FIF.SETTING),
+            "Settings",
+            NavigationItemPosition.BOTTOM,
+        )
 
         self.navigationInterface.addItem(
             routeKey="theme-toggle",
@@ -157,6 +184,10 @@ class MainWindow(MSFluentWindow):
         self.controller.api_status_changed.connect(self._on_api_status)
         self.controller.session_failed.connect(self._on_session_error)
         self.controller.session_completed.connect(self._on_session_completed)
+        self.controller.realtime_event.connect(self._on_realtime_event)
+        self.controller.engine_config_changed.connect(self._on_engine_config_changed)
+        self.controller.ws_connected.connect(self._on_ws_connected)
+        self.controller.redis_connected.connect(self._on_redis_connected)
         self.controller.start()
 
     def _toggle_theme(self):
@@ -165,7 +196,6 @@ class MainWindow(MSFluentWindow):
         self._set_status("Dark mode enabled" if self._dark_mode else "Light mode enabled")
 
     def _set_status(self, message: str):
-        """Expose lightweight status text without adding a legacy QStatusBar."""
         self.setStatusTip(message)
 
     def _on_frame_ready(self, qimage: QImage):
@@ -175,6 +205,15 @@ class MainWindow(MSFluentWindow):
     def _on_stats_ready(self, stats: dict):
         if "error" in stats:
             self._set_status(f"Error: {stats['error']}")
+            InfoBar.error(
+                title="Pipeline error",
+                content=stats["error"],
+                orient=Qt.Orientation.Horizontal,
+                isClosable=True,
+                position=InfoBarPosition.TOP_RIGHT,
+                duration=5000,
+                parent=self,
+            )
             return
 
         self.dashboard_page.on_stats(stats)
@@ -182,17 +221,58 @@ class MainWindow(MSFluentWindow):
 
         count = stats.get("count", 0)
         fps = stats.get("fps", 0)
-        camera_connected = stats.get("camera_connected", False)
-        redis_connected = stats.get("redis_connected", False)
+        inference = stats.get("inference_ms", 0)
+        camera = stats.get("camera_connected", False)
+        redis = stats.get("redis_connected", False)
+        session = stats.get("session_name", "")
         self._set_status(
-            f"Count {count} | FPS {fps} | Camera {'online' if camera_connected else 'offline'} | Redis {'online' if redis_connected else 'offline'}"
+            f"Count {count} | FPS {fps} | {inference}ms | "
+            f"Camera {'on' if camera else 'off'} | Redis {'on' if redis else 'off'}"
+            + (f" | {session}" if session else "")
         )
 
     def _on_api_status(self, data: dict):
-        if data.get("api_connected", False):
-            self._set_status("API connected")
+        connected = data.get("api_connected", False)
+        self.dashboard_page.set_api_status(connected)
+        self.settings_page.set_connection_status(connected, connected, connected)
 
-    def _request_start_session(self, name: str = "PyQt Session", operator: str = "local"):
+    def _on_ws_connected(self, connected: bool):
+        self.dashboard_page.set_ws_status(connected)
+
+    def _on_redis_connected(self, connected: bool):
+        self.dashboard_page.redis_status.set_connected(connected)
+
+    def _on_realtime_event(self, data: dict):
+        event_type = data.get("type", "")
+        if event_type == "count":
+            session_id = data.get("sessionId", "")
+            track_id = data.get("track_id", "")
+            InfoBar.info(
+                title="Count event",
+                content=f"Track {track_id} counted in session {session_id[:8]}",
+                orient=Qt.Orientation.Horizontal,
+                isClosable=True,
+                position=InfoBarPosition.BOTTOM_RIGHT,
+                duration=2000,
+                parent=self,
+            )
+
+    def _on_engine_config_changed(self, data: dict):
+        section = data.get("section", "")
+        InfoBar.info(
+            title="Engine config updated",
+            content=f"Section '{section}' updated via API. Reload pipeline to apply.",
+            orient=Qt.Orientation.Horizontal,
+            isClosable=True,
+            position=InfoBarPosition.TOP_RIGHT,
+            duration=4000,
+            parent=self,
+        )
+        self.controller.reload_configuration()
+
+    def _request_start_session(
+        self, name: str = "PyQt Session", operator: str = "local"
+    ):
         dialog = StartSessionDialog(self)
         dialog.name_input.setText(name)
         dialog.operator_input.setText(operator)
@@ -208,7 +288,7 @@ class MainWindow(MSFluentWindow):
         self.controller.start_session(session_name, session_operator)
         InfoBar.info(
             title="Starting session",
-            content=f"Creating {session_name}…",
+            content=f"Creating {session_name}\u2026",
             orient=Qt.Orientation.Horizontal,
             isClosable=True,
             position=InfoBarPosition.TOP_RIGHT,
@@ -257,8 +337,15 @@ class MainWindow(MSFluentWindow):
             title, content = "Session started", f"{name} is now active."
         else:
             title, content = "Session stopped", "The active session has been closed."
-        InfoBar.success(title=title, content=content, orient=Qt.Orientation.Horizontal,
-                        isClosable=True, position=InfoBarPosition.TOP_RIGHT, duration=3000, parent=self)
+        InfoBar.success(
+            title=title,
+            content=content,
+            orient=Qt.Orientation.Horizontal,
+            isClosable=True,
+            position=InfoBarPosition.TOP_RIGHT,
+            duration=3000,
+            parent=self,
+        )
         self._load_history()
 
     def _load_history(self):
@@ -276,8 +363,55 @@ class MainWindow(MSFluentWindow):
 
     def _on_history_failed(self, message: str):
         self.history_page.set_loading(False)
-        InfoBar.error(title="Could not load history", content=message, orient=Qt.Orientation.Horizontal,
-                      isClosable=True, position=InfoBarPosition.TOP_RIGHT, duration=5000, parent=self)
+        InfoBar.error(
+            title="Could not load history",
+            content=message,
+            orient=Qt.Orientation.Horizontal,
+            isClosable=True,
+            position=InfoBarPosition.TOP_RIGHT,
+            duration=5000,
+            parent=self,
+        )
+
+    def _on_delete_session(self, session_id: str):
+        success = self.controller.delete_session(session_id)
+        if success:
+            InfoBar.success(
+                title="Session deleted",
+                content=f"Session {session_id[:8]}\u2026 removed.",
+                orient=Qt.Orientation.Horizontal,
+                isClosable=True,
+                position=InfoBarPosition.TOP_RIGHT,
+                duration=3000,
+                parent=self,
+            )
+            self._load_history()
+        else:
+            InfoBar.error(
+                title="Delete failed",
+                content=f"Could not delete session {session_id[:8]}\u2026",
+                orient=Qt.Orientation.Horizontal,
+                isClosable=True,
+                position=InfoBarPosition.TOP_RIGHT,
+                duration=5000,
+                parent=self,
+            )
+
+    def _on_settings_changed(self, settings: dict):
+        new_api_url = settings.get("api_url", self._api_url)
+        if new_api_url != self._api_url:
+            self._api_url = new_api_url.rstrip("/")
+            self.controller.update_api_url(self._api_url)
+
+        InfoBar.success(
+            title="Settings saved",
+            content="Connection settings updated.",
+            orient=Qt.Orientation.Horizontal,
+            isClosable=True,
+            position=InfoBarPosition.TOP_RIGHT,
+            duration=3000,
+            parent=self,
+        )
 
     def closeEvent(self, event):
         self.controller.shutdown()

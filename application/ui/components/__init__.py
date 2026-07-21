@@ -1,3 +1,3 @@
-from .common import PageHeader, StatCard, StatusPill, VideoFeed
+from .common import ConnectionIndicator, MiniStat, PageHeader, StatCard, StatusPill, VideoFeed
 
-__all__ = ["PageHeader", "StatCard", "StatusPill", "VideoFeed"]
+__all__ = ["ConnectionIndicator", "MiniStat", "PageHeader", "StatCard", "StatusPill", "VideoFeed"]

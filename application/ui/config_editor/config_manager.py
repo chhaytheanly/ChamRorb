@@ -10,16 +10,6 @@ T = TypeVar("T", bound=BaseModel)
 
 
 class ConfigManager(QObject):
-    """
-    Reads/writes YAML config files through Pydantic models.
-    Emits config_saved when the UI saves changes, so other components (vision thread)
-    can hot-reload without restarting the app.
-
-    Usage:
-        cm = ConfigManager("configs/detector.yaml", DetectorConfig)
-        cm.load() → DetectorConfig instance
-        cm.save(instance) → writes YAML, emits config_saved
-    """
 
     config_saved = pyqtSignal(str, object)
 

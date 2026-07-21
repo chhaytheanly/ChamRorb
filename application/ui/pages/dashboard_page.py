@@ -5,7 +5,14 @@ from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 from qfluentwidgets import CardWidget, PrimaryPushButton, PushButton, StrongBodyLabel
 
-from application.ui.components import PageHeader, StatCard, StatusPill, VideoFeed
+from application.ui.components import (
+    ConnectionIndicator,
+    MiniStat,
+    PageHeader,
+    StatCard,
+    StatusPill,
+    VideoFeed,
+)
 
 
 class DashboardPage(QWidget):
@@ -15,15 +22,27 @@ class DashboardPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._last_count = 0
+        self._build_ui()
+
+    def _build_ui(self):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(20)
-        layout.addWidget(PageHeader("Operations dashboard", "Monitor the live counter and control the active production session."))
+
+        layout.addWidget(
+            PageHeader(
+                "Operations dashboard",
+                "Monitor the live counter and control the active production session.",
+            )
+        )
+
         content = QHBoxLayout()
         content.setSpacing(20)
+
         left = QVBoxLayout()
         self.video = VideoFeed(self)
         left.addWidget(self.video, 1)
+
         self.events = CardWidget(self)
         self.events.setMinimumHeight(170)
         event_layout = QVBoxLayout(self.events)
@@ -36,7 +55,9 @@ class DashboardPage(QWidget):
         event_layout.addStretch()
         left.addWidget(self.events)
         content.addLayout(left, 3)
+
         side = QVBoxLayout()
+
         self.session = CardWidget(self)
         sl = QVBoxLayout(self.session)
         sl.setContentsMargins(18, 14, 18, 14)
@@ -45,18 +66,47 @@ class DashboardPage(QWidget):
         self.session_name.setStyleSheet("font-size: 16px; font-weight: 600;")
         self.session_id = QLabel("Start a session to begin recording.", self.session)
         self.session_id.setStyleSheet("color: #757575;")
-        sl.addWidget(self.session_name); sl.addWidget(self.session_id)
+        self.session_id.setTextInteractionFlags(
+            self.session_id.textInteractionFlags()
+            | self.session_id.textInteractionFlags().TextSelectableByMouse
+        )
+        sl.addWidget(self.session_name)
+        sl.addWidget(self.session_id)
         side.addWidget(self.session)
+
         self.count = StatCard("Total count", "0")
         side.addWidget(self.count)
-        self.camera_status = StatusPill("Camera", self)
-        self.redis_status = StatusPill("Redis", self)
+
+        perf_card = CardWidget(self)
+        perf_layout = QVBoxLayout(perf_card)
+        perf_layout.setContentsMargins(18, 14, 18, 14)
+        perf_layout.addWidget(StrongBodyLabel("Performance", perf_card))
+        self.fps_stat = MiniStat("FPS")
+        self.inference_stat = MiniStat("Inference")
+        self.tracks_stat = MiniStat("Tracks")
+        self.frames_stat = MiniStat("Frames")
+        self.uptime_stat = MiniStat("Uptime")
+        perf_layout.addWidget(self.fps_stat)
+        perf_layout.addWidget(self.inference_stat)
+        perf_layout.addWidget(self.tracks_stat)
+        perf_layout.addWidget(self.frames_stat)
+        perf_layout.addWidget(self.uptime_stat)
+        side.addWidget(perf_card)
+
         status = CardWidget(self)
         status_layout = QVBoxLayout(status)
         status_layout.setContentsMargins(18, 14, 18, 14)
         status_layout.addWidget(StrongBodyLabel("System status", status))
-        status_layout.addWidget(self.camera_status); status_layout.addWidget(self.redis_status)
+        self.camera_status = StatusPill("Camera", status)
+        self.redis_status = StatusPill("Redis", status)
+        self.api_indicator = ConnectionIndicator("API", status)
+        self.ws_indicator = ConnectionIndicator("WebSocket", status)
+        status_layout.addWidget(self.camera_status)
+        status_layout.addWidget(self.redis_status)
+        status_layout.addWidget(self.api_indicator)
+        status_layout.addWidget(self.ws_indicator)
         side.addWidget(status)
+
         actions = CardWidget(self)
         action_layout = QVBoxLayout(actions)
         action_layout.setContentsMargins(18, 14, 18, 14)
@@ -66,8 +116,11 @@ class DashboardPage(QWidget):
         self.stop_button.setEnabled(False)
         self.start_button.clicked.connect(self.start_requested)
         self.stop_button.clicked.connect(self.stop_requested)
-        action_layout.addWidget(self.start_button); action_layout.addWidget(self.stop_button)
-        side.addWidget(actions); side.addStretch()
+        action_layout.addWidget(self.start_button)
+        action_layout.addWidget(self.stop_button)
+        side.addWidget(actions)
+        side.addStretch()
+
         content.addLayout(side, 1)
         layout.addLayout(content, 1)
 
@@ -75,15 +128,43 @@ class DashboardPage(QWidget):
         self.video.set_frame(image)
 
     def on_stats(self, stats: dict):
+        if "error" in stats:
+            return
+
         count = stats.get("count", 0)
-        self.count.set_value(str(count)); self.video.set_count(count)
+        self.count.set_value(str(count))
+        self.video.set_count(count)
+
         self.camera_status.set_connected(stats.get("camera_connected", False))
         self.redis_status.set_connected(stats.get("redis_connected", False))
+
+        self.fps_stat.set_value(f"{stats.get('fps', 0):.1f}")
+        self.inference_stat.set_value(f"{stats.get('inference_ms', 0):.1f} ms")
+        self.tracks_stat.set_value(str(stats.get("tracks", 0)))
+        self.frames_stat.set_value(str(stats.get("frame_count", 0)))
+
+        uptime = stats.get("uptime", 0)
+        hours, remainder = divmod(uptime, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        self.uptime_stat.set_value(f"{int(hours):02d}:{int(minutes):02d}:{int(seconds):02d}")
+
         active = stats.get("running", False)
-        self.start_button.setEnabled(not active); self.stop_button.setEnabled(active)
+        self.start_button.setEnabled(not active)
+        self.stop_button.setEnabled(active)
         self.session_name.setText(stats.get("session_name") or "No active session")
-        self.session_id.setText(stats.get("session_id") or "Start a session to begin recording.")
+        self.session_id.setText(
+            stats.get("session_id") or "Start a session to begin recording."
+        )
+
         if count != self._last_count:
             delta = count - self._last_count
-            self.event_text.setText(f"{datetime.now():%H:%M:%S}  •  Count changed by {delta:+d}; total is {count}.")
+            self.event_text.setText(
+                f"{datetime.now():%H:%M:%S}  \u2022  Count changed by {delta:+d}; total is {count}."
+            )
             self._last_count = count
+
+    def set_api_status(self, connected: bool):
+        self.api_indicator.set_status(connected)
+
+    def set_ws_status(self, connected: bool):
+        self.ws_indicator.set_status(connected)

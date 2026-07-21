@@ -1,5 +1,3 @@
-"""Background retrieval of session history from the existing API."""
-
 import json
 import urllib.request
 
