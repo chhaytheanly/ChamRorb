@@ -17,7 +17,6 @@ from qfluentwidgets import (
     InfoBarPosition,
     LineEdit,
     MSFluentWindow,
-    NavigationItemPosition,
     PrimaryPushButton,
     PushButton,
     Theme,
@@ -151,19 +150,16 @@ class MainWindow(MSFluentWindow):
             self.tuning_page,
             _icon("SETTING", FIF.SETTING),
             "Engine Tuning",
-            NavigationItemPosition.BOTTOM,
         )
         self.addSubInterface(
             self.camera_page,
             _icon("VIDEO", FIF.SETTING),
             "Camera Setup",
-            NavigationItemPosition.BOTTOM,
         )
         self.addSubInterface(
             self.settings_page,
             _icon("SETTING", FIF.SETTING),
             "Settings",
-            NavigationItemPosition.BOTTOM,
         )
 
         self.navigationInterface.addItem(
@@ -172,7 +168,6 @@ class MainWindow(MSFluentWindow):
             text="Theme",
             onClick=self._toggle_theme,
             selectable=False,
-            position=NavigationItemPosition.BOTTOM,
         )
 
         self.navigationInterface.setCurrentItem(self.dashboard_page.objectName())
