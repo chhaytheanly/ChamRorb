@@ -1,5 +1,5 @@
 import typing
-from enum import Enum
+import json
 from typing import Any, Dict, List, Optional, Tuple, get_args, get_origin
 
 from pydantic import BaseModel, Field
@@ -13,24 +13,53 @@ from PyQt6.QtWidgets import (
     QFrame,
 )
 
-from qfluentwidgets import CardWidget, CheckBox, ComboBox, DoubleSpinBox, LineEdit, Slider, SpinBox
+from qfluentwidgets import CheckBox, ComboBox, DoubleSpinBox, LineEdit, Slider, SpinBox
+
+from application.ui.components import get_theme_color
 
 
-FIELD_STYLE = """
-QWidget#field-row {{
-    background: transparent;
-}}
-QLabel#field-label {{
-    font-size: 12px;
-    font-weight: 500;
-    color: {text_primary};
-}}
-QLabel#field-desc {{
-    font-size: 10px;
-    color: {text_muted};
-    padding-top: 1px;
-}}
-"""
+def _field_stylesheet() -> str:
+    bg = get_theme_color("bg_input")
+    text = get_theme_color("text_primary")
+    border = get_theme_color("border_subtle")
+    border_focus = get_theme_color("border_focus")
+    muted = get_theme_color("text_muted")
+    return f"""
+        QFrame#field-row {{
+            background: transparent;
+        }}
+        QLabel#field-label {{
+            color: {text};
+            font-size: 12px;
+            font-weight: 600;
+            background: transparent;
+        }}
+        QLabel#field-desc {{
+            color: {muted};
+            font-size: 11px;
+            background: transparent;
+        }}
+    """
+
+
+def _input_stylesheet() -> str:
+    bg = get_theme_color("bg_input")
+    text = get_theme_color("text_primary")
+    border = get_theme_color("border_subtle")
+    return f"""
+        LineEdit, SpinBox, DoubleSpinBox, ComboBox {{
+            background: {bg};
+            color: {text};
+            border: 1px solid {border};
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+        }}
+        LineEdit:focus, SpinBox:focus, DoubleSpinBox:focus, ComboBox:focus {{
+            border: 1px solid {get_theme_color('border_focus')};
+        }}
+    """
 
 
 def _is_literal(tp) -> bool:
@@ -65,30 +94,69 @@ def _get_field_meta(field_info: FieldInfo) -> Dict[str, Any]:
     return meta
 
 
+def _make_slider_row(spin, sl):
+    """Pair a spinbox with a slider, both synced."""
+    container = QWidget()
+    container.setStyleSheet("background: transparent;")
+    cl = QHBoxLayout(container)
+    cl.setContentsMargins(0, 0, 0, 0)
+    cl.setSpacing(10)
+
+    value_lbl = QLabel()
+    value_lbl.setFixedWidth(50)
+    value_lbl.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+    value_lbl.setStyleSheet(
+        f"color: {get_theme_color('text_primary')}; font-family: 'JetBrains Mono', monospace; "
+        f"font-size: 13px; background: transparent;"
+    )
+
+    cl.addWidget(spin)
+    cl.addWidget(sl, 1)
+    cl.addWidget(value_lbl)
+
+    def sync_spin(v):
+        sl.blockSignals(True)
+        sl.setValue(int(v * 1000))
+        sl.blockSignals(False)
+        value_lbl.setText(f"{v:.3f}")
+
+    def sync_slider(v):
+        val = v / 1000.0
+        spin.blockSignals(True)
+        spin.setValue(val)
+        spin.blockSignals(False)
+        value_lbl.setText(f"{val:.3f}")
+
+    spin.valueChanged.connect(sync_spin)
+    sl.valueChanged.connect(sync_slider)
+    sync_spin(spin.value())
+
+    return container
+
+
 def make_field_widget(
     field_name: str,
     field_info: FieldInfo,
     current_value: Any,
+    compact: bool = False,
     parent=None,
 ) -> Tuple[QWidget, callable]:
     """
-    Build a PyQt6 widget for a single Pydantic field.
-    Returns (widget_row, getter_function) where getter() returns the current value.
+    Build a flat PyQt6 widget for a single Pydantic field.
+    Returns (widget_row, getter_function).
     """
     container = QFrame()
     container.setObjectName("field-row")
-    container.setStyleSheet(FIELD_STYLE.format(
-        text_primary="#202020",
-        text_muted="#757575",
-    ))
+    container.setStyleSheet(_field_stylesheet())
 
     layout = QVBoxLayout(container)
-    layout.setContentsMargins(0, 6, 0, 6)
-    layout.setSpacing(2)
+    layout.setContentsMargins(0, 4, 0, 4)
+    layout.setSpacing(3)
 
     meta = _get_field_meta(field_info)
     desc = meta.get("description", "")
     label_text = field_name.replace("_", " ").title()
+
     label = QLabel(label_text)
     label.setObjectName("field-label")
     layout.addWidget(label)
@@ -108,6 +176,7 @@ def make_field_widget(
 
     widget = None
     getter = None
+    input_ss = _input_stylesheet()
 
     origin = get_origin(field_type)
 
@@ -115,6 +184,7 @@ def make_field_widget(
         values = _get_literal_values(field_type)
         cb = ComboBox()
         cb.addItems([str(v) for v in values])
+        cb.setStyleSheet(input_ss)
         idx = cb.findText(str(current_value))
         if idx >= 0:
             cb.setCurrentIndex(idx)
@@ -133,7 +203,12 @@ def make_field_widget(
         cb = CheckBox()
         cb.setChecked(bool(current_value) if current_value is not None else False)
         cb.setText("Enabled" if current_value else "Disabled")
-        cb.stateChanged.connect(lambda s, c=cb: c.setText("Enabled" if s else "Disabled"))
+        cb.setStyleSheet(
+            f"CheckBox {{ color: {get_theme_color('text_primary')}; background: transparent; font-size: 13px; }}"
+        )
+        cb.stateChanged.connect(
+            lambda s, c=cb: c.setText("Enabled" if s else "Disabled")
+        )
         widget = cb
 
         def _getter(c=cb):
@@ -141,13 +216,14 @@ def make_field_widget(
 
         getter = _getter
 
-    elif field_type is int or (origin is int):
+    elif field_type is int or origin is int:
         min_v = meta.get("min", 0)
         max_v = meta.get("max", 999999)
         sp = SpinBox()
         sp.setRange(min_v, max_v)
         sp.setValue(int(current_value) if current_value is not None else 0)
         sp.setFixedWidth(120)
+        sp.setStyleSheet(input_ss)
 
         widget = sp
 
@@ -164,22 +240,21 @@ def make_field_widget(
         sp.setRange(min_v, max_v)
         sp.setDecimals(3)
         sp.setSingleStep(0.01)
-        sp.setValue(float(current_value) if current_value is not None else 0.0)
+        sp.setValue(cur_val)
         sp.setFixedWidth(120)
+        sp.setStyleSheet(input_ss)
 
         sl = Slider(Qt.Orientation.Horizontal)
         sl.setRange(int(min_v * 1000), int(max_v * 1000))
-        sl.setValue(int(float(current_value) * 1000) if current_value is not None else 0)
-        sl.valueChanged.connect(lambda v, s=sp: s.setValue(v / 1000.0))
-        sp.valueChanged.connect(lambda v, s=sl: s.setValue(int(v * 1000)))
+        sl.setValue(int(cur_val * 1000))
+        sl.setStyleSheet(
+            f"Slider::groove:horizontal {{ background: {get_theme_color('border_subtle')}; height: 4px; border-radius: 2px; }}"
+            f"Slider::handle:horizontal {{ background: {get_theme_color('accent')}; width: 14px; height: 14px; "
+            f"margin: -5px 0; border-radius: 7px; }}"
+            f"Slider::sub-page:horizontal {{ background: {get_theme_color('accent')}; border-radius: 2px; }}"
+        )
 
-        container_w = QWidget()
-        cl = QHBoxLayout(container_w)
-        cl.setContentsMargins(0, 0, 0, 0)
-        cl.addWidget(sp)
-        cl.addWidget(sl, 1)
-
-        widget = container_w
+        widget = _make_slider_row(sp, sl)
 
         def _getter(s=sp):
             return s.value()
@@ -189,23 +264,26 @@ def make_field_widget(
     elif origin is list or origin is List or field_type is list:
         le = LineEdit()
         if current_value:
-            import json
             le.setText(json.dumps(current_value))
         le.setPlaceholderText("e.g. [100, 200, 300]")
+        le.setStyleSheet(input_ss)
 
         def _getter(l=le):
             raw = l.text().strip()
             if not raw:
                 return []
             try:
-                import json
                 parsed = json.loads(raw)
                 if isinstance(parsed, list):
                     return parsed
             except (json.JSONDecodeError, ValueError):
                 pass
             items = [x.strip() for x in raw.replace("[", "").replace("]", "").split(",")]
-            inner_type = get_args(field_info.annotation)[0] if get_args(field_info.annotation) else str
+            inner_type = (
+                get_args(field_info.annotation)[0]
+                if get_args(field_info.annotation)
+                else str
+            )
             if inner_type is int:
                 return [int(x) for x in items if x]
             elif inner_type is float:
@@ -219,6 +297,7 @@ def make_field_widget(
         le = LineEdit()
         le.setText(str(current_value) if current_value is not None else "")
         le.setPlaceholderText(f"Enter {field_name}")
+        le.setStyleSheet(input_ss)
 
         def _getter(l=le):
             return l.text()
@@ -235,25 +314,22 @@ def make_field_widget(
     return container, getter
 
 
-def make_nested_form(model_instance: BaseModel, parent=None) -> Tuple[QWidget, callable]:
+def make_nested_form(
+    model_instance: BaseModel,
+    compact: bool = True,
+    parent=None,
+) -> Tuple[QWidget, callable]:
     """
-    Build a form for an entire Pydantic model.
-    Returns (scroll_content, getter_dict) where getter_dict maps field names to getter functions.
+    Build a flat form for an entire Pydantic model.
+    Nested BaseModel fields are rendered inline with indent — no border boxes.
+    Returns (scroll_content, getter_dict).
     """
-    container = CardWidget()
-    container.setObjectName("config-card")
-    container.setStyleSheet(f"""
-    QFrame#config-card {{
-        background-color: transparent;
-        border: none;
-        border-radius: 10px;
-        padding: 16px;
-    }}
-    """)
+    container = QWidget()
+    container.setStyleSheet("background: transparent;")
 
     layout = QVBoxLayout(container)
-    layout.setContentsMargins(16, 12, 16, 12)
-    layout.setSpacing(2)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setSpacing(4)
 
     getters: Dict[str, callable] = {}
 
@@ -278,33 +354,27 @@ def make_nested_form(model_instance: BaseModel, parent=None) -> Tuple[QWidget, c
         )
 
         if is_nested and current_value is not None:
-            sub_container = QFrame()
-            sub_container.setStyleSheet(f"""
-            QFrame {{
-                background-color: transparent;
-                border: 1px solid #d0d0d0;
-                border-radius: 8px;
-                padding: 8px;
-                margin: 4px 0;
-            }}
-            """)
-            sub_layout = QVBoxLayout(sub_container)
-            sub_layout.setContentsMargins(12, 8, 12, 8)
+            # Render nested model inline with indent instead of bordered box
+            nested_container = QWidget()
+            nested_container.setStyleSheet("background: transparent;")
+            nested_layout = QVBoxLayout(nested_container)
+            nested_layout.setContentsMargins(12, 4, 0, 4)
+            nested_layout.setSpacing(2)
 
             sub_title = field_name.replace("_", " ").title()
             sub_label = QLabel(sub_title)
             sub_label.setStyleSheet(
-                "font-size: 11px; font-weight: 600; color: #757575; text-transform: uppercase; letter-spacing: 1px;"
+                f"color: {get_theme_color('text_secondary')}; font-size: 11px; font-weight: 700; "
+                f"letter-spacing: 1px; background: transparent; padding-top: 6px;"
             )
-            sub_layout.addWidget(sub_label)
+            nested_layout.addWidget(sub_label)
 
-            if current_value:
-                sub_widget, sub_collect = make_nested_form(current_value)
-                getters[field_name] = sub_collect
-                sub_layout.addWidget(sub_widget)
-            layout.addWidget(sub_container)
+            sub_widget, sub_collect = make_nested_form(current_value, compact=True)
+            getters[field_name] = sub_collect
+            nested_layout.addWidget(sub_widget)
+            layout.addWidget(nested_container)
         else:
-            w, g = make_field_widget(field_name, field_info, current_value)
+            w, g = make_field_widget(field_name, field_info, current_value, compact=compact)
             getters[field_name] = g
             layout.addWidget(w)
 
@@ -315,10 +385,7 @@ def make_nested_form(model_instance: BaseModel, parent=None) -> Tuple[QWidget, c
         for key, getter in getters.items():
             if callable(getter):
                 val = getter()
-                if isinstance(val, dict):
-                    result[key] = val
-                else:
-                    result[key] = val
+                result[key] = val
         return result
 
     return container, collect_values

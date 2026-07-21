@@ -1,14 +1,48 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QHBoxLayout,
+    QLabel,
     QMessageBox,
     QTableWidgetItem,
     QVBoxLayout,
     QWidget,
+    QFrame,
 )
-from qfluentwidgets import CardWidget, PrimaryPushButton, PushButton, TableWidget
+from qfluentwidgets import PrimaryPushButton, PushButton, TableWidget
 
-from application.ui.components import PageHeader
+from application.ui.components import PageHeader, get_theme_color
+
+
+class StatusBadge(QWidget):
+    """Small inline status badge for table cells."""
+    _STYLES = {
+        "completed": ("#4EC9B0", "Completed"),
+        "active": ("#2563EB", "Active"),
+        "running": ("#2563EB", "Running"),
+        "error": ("#F14C4C", "Error"),
+        "stopped": ("#D13438", "Stopped"),
+    }
+
+    def __init__(self, status: str, parent=None):
+        super().__init__(parent)
+        color, label_text = self._STYLES.get(status.lower(), ("#6A6A6A", status.title()))
+
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(8, 3, 8, 3)
+        layout.setSpacing(0)
+
+        lbl = QLabel(label_text, self)
+        lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lbl.setStyleSheet(
+            f"color: {color}; font-size: 11px; font-weight: 600; background: transparent;"
+        )
+        layout.addWidget(lbl)
+
+        self.setStyleSheet(
+            f"background: {get_theme_color('bg_input')}; border-radius: 10px;"
+        )
+        self.setFixedHeight(22)
+        self.setMinimumWidth(80)
 
 
 class HistoryPage(QWidget):
@@ -21,34 +55,35 @@ class HistoryPage(QWidget):
         self._build_ui()
 
     def _build_ui(self):
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(20)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(28, 24, 28, 24)
+        root.setSpacing(0)
 
-        header = QHBoxLayout()
-        header.addWidget(
-            PageHeader(
-                "Session history",
-                "Review completed and active sessions from the Express.js API.",
-            )
-        )
-        header.addStretch()
+        # Header row with buttons inline
+        header_row = QHBoxLayout()
+        header_row.setSpacing(12)
+        header_row.addWidget(PageHeader(
+            "Session History",
+            "Review completed and active sessions from the Express.js API.",
+        ))
+        header_row.addStretch()
 
         self.refresh_button = PrimaryPushButton("Refresh", self)
+        self.refresh_button.setFixedHeight(34)
         self.refresh_button.clicked.connect(self.refresh_requested)
-        header.addWidget(self.refresh_button)
+        header_row.addWidget(self.refresh_button)
 
         self.delete_button = PushButton("Delete selected", self)
+        self.delete_button.setFixedHeight(34)
         self.delete_button.setEnabled(False)
         self.delete_button.clicked.connect(self._on_delete_clicked)
-        header.addWidget(self.delete_button)
+        header_row.addWidget(self.delete_button)
 
-        layout.addLayout(header)
+        root.addLayout(header_row)
 
-        card = CardWidget(self)
-        card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(12, 12, 12, 12)
+        root.addSpacing(12)
 
+        # Flat table (no CardWidget wrapper)
         self.table = TableWidget(self)
         self.table.setColumnCount(6)
         self.table.setHorizontalHeaderLabels(
@@ -58,14 +93,69 @@ class HistoryPage(QWidget):
         self.table.setSelectionBehavior(TableWidget.SelectionBehavior.SelectRows)
         self.table.verticalHeader().hide()
         self.table.horizontalHeader().setStretchLastSection(True)
-        self.table.setColumnWidth(0, 80)
-        self.table.setColumnWidth(1, 160)
-        self.table.setColumnWidth(2, 160)
-        self.table.setColumnWidth(3, 100)
+        self.table.setColumnWidth(0, 100)
+        self.table.setColumnWidth(1, 180)
+        self.table.setColumnWidth(2, 180)
+        self.table.setColumnWidth(3, 120)
         self.table.setColumnWidth(4, 80)
+        self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
+
+        # Flat dark-mode table styling
+        self.table.setStyleSheet(f"""
+            TableWidget {{
+                background: {get_theme_color('bg_panel')};
+                border: 1px solid {get_theme_color('border_subtle')};
+                border-radius: 6px;
+                gridline-color: transparent;
+                selection-background-color: {get_theme_color('accent_muted')};
+                font-family: 'JetBrains Mono', monospace;
+                font-size: 12px;
+            }}
+            TableWidget::item {{
+                padding: 6px 12px;
+                border-bottom: 1px solid {get_theme_color('border_subtle')};
+                color: {get_theme_color('text_primary')};
+            }}
+            TableWidget::item:selected {{
+                background: {get_theme_color('accent_muted')};
+                color: {get_theme_color('text_primary')};
+            }}
+            QHeaderView::section {{
+                background: {get_theme_color('bg_surface')};
+                color: {get_theme_color('text_secondary')};
+                font-family: 'JetBrains Mono', monospace;
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.5px;
+                text-transform: uppercase;
+                border: none;
+                border-bottom: 1px solid {get_theme_color('border_subtle')};
+                padding: 8px 12px;
+                text-align: left;
+            }}
+            QTableCornerButton::section {{
+                background: {get_theme_color('bg_surface')};
+                border: none;
+                border-bottom: 1px solid {get_theme_color('border_subtle')};
+                border-right: 1px solid {get_theme_color('border_subtle')};
+            }}
+            QScrollBar:vertical {{
+                background: transparent;
+                width: 8px;
+            }}
+            QScrollBar::handle:vertical {{
+                background: {get_theme_color('border_subtle')};
+                border-radius: 4px;
+                min-height: 30px;
+            }}
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+                height: 0;
+            }}
+        """)
+
         self.table.selectionModel().selectionChanged.connect(self._on_selection_changed)
-        card_layout.addWidget(self.table)
-        layout.addWidget(card, 1)
+        root.addWidget(self.table, 1)
 
     def set_loading(self, loading: bool):
         self.refresh_button.setEnabled(not loading)
@@ -81,26 +171,36 @@ class HistoryPage(QWidget):
             start_time = session.get("startTime", "\u2014")
             if start_time and "T" in start_time:
                 start_time = start_time.replace("T", " ")[:19]
+
             values = [
                 short_id,
                 session.get("name", "\u2014"),
                 start_time,
                 session.get("operator", "\u2014"),
                 str(session.get("totalCount", 0)),
-                session.get("status", "\u2014"),
+                "",  # Status handled separately via widget
             ]
             for column, value in enumerate(values):
-                item = QTableWidgetItem(value)
-                item.setTextAlignment(
-                    Qt.AlignmentFlag.AlignVCenter
-                    | (
-                        Qt.AlignmentFlag.AlignRight
-                        if column == 4
-                        else Qt.AlignmentFlag.AlignLeft
+                if column == 5:
+                    # Status column — use badge widget
+                    status = session.get("status", "\u2014")
+                    badge = StatusBadge(status, self.table)
+                    self.table.setCellWidget(row, column, badge)
+                else:
+                    item = QTableWidgetItem(value)
+                    item.setTextAlignment(
+                        Qt.AlignmentFlag.AlignVCenter
+                        | (
+                            Qt.AlignmentFlag.AlignRight
+                            if column == 4
+                            else Qt.AlignmentFlag.AlignLeft
+                        )
                     )
-                )
-                item.setData(Qt.ItemDataRole.UserRole, raw_id)
-                self.table.setItem(row, column, item)
+                    # Monospace for IDs and counts
+                    if column in (0, 4):
+                        item.setFont(self.table.font())
+                    item.setData(Qt.ItemDataRole.UserRole, raw_id)
+                    self.table.setItem(row, column, item)
 
     def _on_selection_changed(self):
         rows = self.table.selectionModel().selectedRows()

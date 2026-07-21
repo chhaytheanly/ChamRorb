@@ -12,6 +12,7 @@ from application.ui.components import (
     StatCard,
     StatusPill,
     VideoFeed,
+    get_theme_color,
 )
 
 
@@ -49,7 +50,7 @@ class DashboardPage(QWidget):
         event_layout.setContentsMargins(18, 14, 18, 14)
         event_layout.addWidget(StrongBodyLabel("Recent count activity", self.events))
         self.event_text = QLabel("No count activity yet", self.events)
-        self.event_text.setStyleSheet("color: #757575;")
+        self.event_text.setStyleSheet(f"color: {get_theme_color('text_secondary')};")
         self.event_text.setWordWrap(True)
         event_layout.addWidget(self.event_text)
         event_layout.addStretch()
@@ -63,9 +64,11 @@ class DashboardPage(QWidget):
         sl.setContentsMargins(18, 14, 18, 14)
         sl.addWidget(StrongBodyLabel("Active session", self.session))
         self.session_name = QLabel("No active session", self.session)
-        self.session_name.setStyleSheet("font-size: 16px; font-weight: 600;")
+        self.session_name.setStyleSheet(
+            f"font-size: 16px; font-weight: 600; color: {get_theme_color('text_primary')};"
+        )
         self.session_id = QLabel("Start a session to begin recording.", self.session)
-        self.session_id.setStyleSheet("color: #757575;")
+        self.session_id.setStyleSheet(f"color: {get_theme_color('text_secondary')};")
         self.session_id.setTextInteractionFlags(
             self.session_id.textInteractionFlags()
             | self.session_id.textInteractionFlags().TextSelectableByMouse
