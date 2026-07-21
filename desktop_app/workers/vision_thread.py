@@ -1,0 +1,218 @@
+import json
+import time
+import urllib.request
+from typing import Union
+
+import cv2
+import supervision as sv
+import yaml
+
+from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtGui import QImage
+
+from camera.factory import create_camera
+from configs.schema import CounterConfig, DetectorConfig, TrackerConfig
+from counter.line import LineCounter
+from counter.polygon import PolygonCounter
+from counter.zone import ZoneCounter
+from detector.factory import build_detector
+from events.publisher import RedisPublisher
+from state.runtime import RuntimeState
+from trackers.byte_track import ByteTrackWrapper
+
+
+class VisionThread(QThread):
+    """
+    Replaces the old main.py cv2.imshow GUI loop.
+    Instead of drawing stats via cv2.putText + cv2.imshow, this thread emits
+    frame_ready(QImage) for native PyQt6 rendering and stats_ready(dict) for
+    the UI stats panel. The inference/counting logic is identical to main.py.
+    Session management is delegated to the Express JS REST API so the DB
+    record is created before the Redis counter.control message is sent.
+    """
+    frame_ready = pyqtSignal(QImage)
+    stats_ready = pyqtSignal(dict)
+    session_error = pyqtSignal(str)
+
+    def __init__(self, source: str = "realsense", api_url: str = "http://localhost:3000", parent=None):
+        super().__init__(parent)
+        self.source = source
+        self.api_url = api_url.rstrip("/")
+        self._running = True
+        self._pending_start_name = None
+        self._pending_start_operator = "local"
+        self._pending_stop = False
+
+    def run(self):
+        runtime = RuntimeState()
+        publisher = RedisPublisher()
+
+        parsed_source: Union[int, str] = (
+            int(self.source) if self.source.isdigit() else self.source
+        )
+
+        try:
+            camera = create_camera(parsed_source)
+            camera.start()
+        except Exception as e:
+            self.stats_ready.emit({"error": f"Camera init failed: {e}"})
+            return
+
+        def load_config(path: str, schema_class):
+            with open(path) as f:
+                raw = yaml.safe_load(f)
+            return schema_class(**raw)
+
+        det_cfg = load_config("configs/detector.yaml", DetectorConfig)
+        trk_cfg = load_config("configs/tracker.yaml", TrackerConfig)
+        cnt_cfg = load_config("configs/counter.yaml", CounterConfig)
+
+        detector = build_detector("configs/detector.yaml")
+        tracker = ByteTrackWrapper("configs/tracker.yaml")
+
+        if cnt_cfg.mode == "line":
+            counter = LineCounter("configs/counter.yaml")
+        elif cnt_cfg.mode == "polygon":
+            counter = PolygonCounter("configs/counter.yaml")
+        elif cnt_cfg.mode == "zone":
+            counter = ZoneCounter("configs/counter.yaml")
+        else:
+            self.stats_ready.emit({"error": f"Unsupported counter mode: {cnt_cfg.mode}"})
+            camera.stop()
+            return
+
+        if not hasattr(counter, "publisher"):
+            counter.publisher = publisher
+
+        runtime.set_pipeline(detector=detector, tracker=tracker, counter=counter)
+
+        frame_count = 0
+        last_inference_ms = 0.0
+        raw_det_count = 0
+        filtered_det_count = 0
+        last_tracks = sv.Detections.empty()
+        last_tick = time.perf_counter()
+        fps = 0.0
+
+        while self._running:
+            if self._pending_start_name:
+                self._do_start_session(self._pending_start_name, self._pending_start_operator)
+                self._pending_start_name = None
+
+            if self._pending_stop:
+                self._do_stop_session()
+                self._pending_stop = False
+
+            frame = camera.get_frame()
+            if frame is None:
+                time.sleep(0.001)
+                continue
+
+            frame_count += 1
+            now = time.perf_counter()
+            dt = now - last_tick
+            last_tick = now
+            if dt > 0:
+                current_fps = 1.0 / dt
+                fps = current_fps if fps == 0.0 else (fps * 0.9 + current_fps * 0.1)
+
+            runtime.fps = fps
+            runtime.camera_connected = True
+
+            if frame_count % 50 == 0:
+                publisher.publish_health(
+                    fps=fps,
+                    camera_connected=True,
+                    session_id=runtime.active_session_id,
+                )
+
+            run_inference = frame_count % max(1, detector.infer_every) == 0
+            if run_inference:
+                raw_detections, last_inference_ms = detector.predict(frame)
+                raw_det_count = len(raw_detections)
+                tracks = tracker.update(raw_detections)
+                filtered_det_count = len(tracks)
+                last_tracks = tracks
+            else:
+                tracks = last_tracks
+
+            if cnt_cfg.mode == "zone":
+                counter.update(tracks)
+                counter.annotate(frame, tracks)
+            else:
+                counter.update(tracks)
+                counter.annotate(frame)
+
+            total = getattr(counter, "total_count", 0)
+            runtime.current_count = total
+
+            # ZoneCounter publishes count events internally via counter.publisher.
+            # Line/PolygonCounter do not — the Express JS API handles them via
+            # periodic health events and total count queries.
+            # This matches the old main.py cv2.imshow GUI behavior exactly.
+
+            rgb_image = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            h, w, ch = rgb_image.shape
+            bytes_per_line = ch * w
+            qimage = QImage(rgb_image.data, w, h, bytes_per_line, QImage.Format.Format_RGB888)
+
+            self.frame_ready.emit(qimage)
+            self.stats_ready.emit(
+                {
+                    "count": total,
+                    "fps": round(fps, 1),
+                    "inference_ms": round(last_inference_ms, 1),
+                    "tracks": len(tracks) if tracks is not None else 0,
+                    "raw_detections": raw_det_count,
+                    "filtered_detections": filtered_det_count,
+                    "running": runtime.running,
+                    "session_name": runtime.session_name or "",
+                    "session_id": runtime.active_session_id or "",
+                    "camera_connected": runtime.camera_connected,
+                }
+            )
+
+        camera.stop()
+
+    def request_start_session(self, name: str = "PyQt Session", operator: str = "local"):
+        self._pending_start_name = name
+        self._pending_start_operator = operator
+
+    def request_stop_session(self):
+        self._pending_stop = True
+
+    def _do_start_session(self, name: str, operator: str = "local"):
+        try:
+            payload = json.dumps({"name": name, "operator": operator}).encode()
+            req = urllib.request.Request(
+                f"{self.api_url}/session/start",
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5):
+                pass
+        except Exception as e:
+            self.session_error.emit(f"Session start failed: {e}")
+
+    def _do_stop_session(self):
+        session_id = RuntimeState().active_session_id
+        if not session_id:
+            self.session_error.emit("No active session to stop")
+            return
+        try:
+            payload = json.dumps({"sessionId": session_id}).encode()
+            req = urllib.request.Request(
+                f"{self.api_url}/session/stop",
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5):
+                pass
+        except Exception as e:
+            self.session_error.emit(f"Session stop failed: {e}")
+
+    def stop(self):
+        self._running = False
+        self.wait(3000)

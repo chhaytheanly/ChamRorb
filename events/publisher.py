@@ -1,5 +1,6 @@
 import redis
 import logging
+from typing import Optional
 from events.schemas import CountEvent, HealthEvent
 
 logger = logging.getLogger("app")
@@ -20,7 +21,7 @@ class RedisPublisher:
             event = CountEvent(sessionId=session_id, count=count, trackId=track_id, timestamp=timestamp)
             self.redis_client.publish(self.channel, event.to_json())
 
-    def publish_health(self, fps: float, camera_connected: bool):
+    def publish_health(self, fps: float, camera_connected: bool, session_id: Optional[str] = None):
         if self.redis_client:
-            event = HealthEvent(fps=fps, camera=camera_connected)
+            event = HealthEvent(fps=fps, camera=camera_connected, sessionId=session_id)
             self.redis_client.publish(self.channel, event.to_json())
