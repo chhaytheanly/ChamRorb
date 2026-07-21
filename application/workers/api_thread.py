@@ -25,7 +25,7 @@ class ApiPollThread(QThread):
         while self._running:
             try:
                 req = urllib.request.Request(
-                    f"{self.api_url}/health",
+                    f"{self.api_url}/session",
                     method="GET",
                     headers={"Accept": "application/json"},
                 )

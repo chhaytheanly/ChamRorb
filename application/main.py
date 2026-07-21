@@ -1,6 +1,7 @@
 import argparse
 import sys
 
+from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QApplication
 
 from application.ui.main_window import MainWindow
@@ -26,6 +27,7 @@ def main():
 
     app = QApplication(sys.argv)
     app.setApplicationName("Jetson Fastener Counter")
+    app.setFont(QFont("Segoe UI", 10))
 
     window = MainWindow(source=args.source, api_url=args.api_url)
     window.show()

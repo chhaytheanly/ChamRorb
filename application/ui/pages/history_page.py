@@ -1,50 +1,51 @@
-from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget, QTableWidget, QTableWidgetItem, QHeaderView
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtWidgets import QHBoxLayout, QTableWidgetItem, QVBoxLayout, QWidget
+from qfluentwidgets import CardWidget, PrimaryPushButton, TableWidget
 
-from application.ui.theme import ThemeManager
+from application.ui.components import PageHeader
 
 
 class HistoryPage(QWidget):
+    refresh_requested = pyqtSignal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._build()
-
-    def _build(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(16)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(20)
+        header = QHBoxLayout(); header.addWidget(PageHeader("Session history", "Review completed and active sessions from the existing API.")); header.addStretch()
+        self.refresh_button = PrimaryPushButton("Refresh", self)
+        self.refresh_button.clicked.connect(self.refresh_requested)
+        header.addWidget(self.refresh_button)
+        layout.addLayout(header)
+        card = CardWidget(self)
+        card_layout = QVBoxLayout(card); card_layout.setContentsMargins(12, 12, 12, 12)
+        self.table = TableWidget(self)
+        self.table.setColumnCount(5)
+        self.table.setHorizontalHeaderLabels(["Session", "Started", "Operator", "Count", "Status"])
+        self.table.setEditTriggers(TableWidget.EditTrigger.NoEditTriggers)
+        self.table.setSelectionBehavior(TableWidget.SelectionBehavior.SelectRows)
+        self.table.verticalHeader().hide()
+        self.table.horizontalHeader().setStretchLastSection(True)
+        card_layout.addWidget(self.table)
+        layout.addWidget(card, 1)
 
-        header = QLabel("Session History")
-        header.setStyleSheet(
-            f"font-size: 20px; font-weight: 700; color: {ThemeManager.text_primary()};"
-        )
-        layout.addWidget(header)
+    def set_loading(self, loading: bool):
+        self.refresh_button.setEnabled(not loading)
+        self.refresh_button.setText("Refreshing…" if loading else "Refresh")
 
-        desc = QLabel("Browse past counting sessions and export data.")
-        desc.setStyleSheet(f"font-size: 12px; color: {ThemeManager.text_muted()};")
-        layout.addWidget(desc)
-
-        table = QTableWidget(0, 5)
-        table.setHorizontalHeaderLabels(["Session", "Date", "Operator", "Count", "Status"])
-        table.horizontalHeader().setStretchLastSection(True)
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        table.setStyleSheet(f"""
-            QTableWidget {{
-                background-color: {ThemeManager.card_bg()};
-                border: 1px solid {ThemeManager.card_border()};
-                border-radius: 8px;
-                gridline-color: {ThemeManager.card_border()};
-            }}
-            QHeaderView::section {{
-                background-color: {ThemeManager.surface()};
-                color: {ThemeManager.text_muted()};
-                font-weight: 600;
-                font-size: 11px;
-                padding: 8px;
-                border: none;
-                border-bottom: 1px solid {ThemeManager.card_border()};
-            }}
-        """)
-        table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        table.setAlternatingRowColors(True)
-        layout.addWidget(table)
+    def set_sessions(self, sessions: list):
+        self.table.setRowCount(0)
+        for row, session in enumerate(sessions):
+            self.table.insertRow(row)
+            values = [
+                session.get("name", "—"),
+                session.get("startTime", "—"),
+                session.get("operator", "—"),
+                session.get("totalCount", 0),
+                session.get("status", "—"),
+            ]
+            for column, value in enumerate(values):
+                item = QTableWidgetItem(str(value))
+                item.setTextAlignment(Qt.AlignmentFlag.AlignVCenter | (Qt.AlignmentFlag.AlignRight if column == 3 else Qt.AlignmentFlag.AlignLeft))
+                self.table.setItem(row, column, item)

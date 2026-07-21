@@ -6,21 +6,14 @@ from pydantic import BaseModel, Field
 from pydantic.fields import FieldInfo
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QCheckBox,
-    QComboBox,
-    QDoubleSpinBox,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
-    QPushButton,
-    QSlider,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
     QFrame,
 )
 
-from application.ui.theme import ThemeManager
+from qfluentwidgets import CardWidget, CheckBox, ComboBox, DoubleSpinBox, LineEdit, Slider, SpinBox
 
 
 FIELD_STYLE = """
@@ -85,8 +78,8 @@ def make_field_widget(
     container = QFrame()
     container.setObjectName("field-row")
     container.setStyleSheet(FIELD_STYLE.format(
-        text_primary=ThemeManager.text_primary(),
-        text_muted=ThemeManager.text_muted(),
+        text_primary="#202020",
+        text_muted="#757575",
     ))
 
     layout = QVBoxLayout(container)
@@ -120,7 +113,7 @@ def make_field_widget(
 
     if _is_literal(field_type):
         values = _get_literal_values(field_type)
-        cb = QComboBox()
+        cb = ComboBox()
         cb.addItems([str(v) for v in values])
         idx = cb.findText(str(current_value))
         if idx >= 0:
@@ -137,7 +130,7 @@ def make_field_widget(
         getter = _getter
 
     elif field_type is bool:
-        cb = QCheckBox()
+        cb = CheckBox()
         cb.setChecked(bool(current_value) if current_value is not None else False)
         cb.setText("Enabled" if current_value else "Disabled")
         cb.stateChanged.connect(lambda s, c=cb: c.setText("Enabled" if s else "Disabled"))
@@ -151,7 +144,7 @@ def make_field_widget(
     elif field_type is int or (origin is int):
         min_v = meta.get("min", 0)
         max_v = meta.get("max", 999999)
-        sp = QSpinBox()
+        sp = SpinBox()
         sp.setRange(min_v, max_v)
         sp.setValue(int(current_value) if current_value is not None else 0)
         sp.setFixedWidth(120)
@@ -167,14 +160,14 @@ def make_field_widget(
         cur_val = float(current_value) if current_value is not None else 0.0
         min_v = meta.get("min", 0.0)
         max_v = meta.get("max", max(1.0, cur_val * 2))
-        sp = QDoubleSpinBox()
+        sp = DoubleSpinBox()
         sp.setRange(min_v, max_v)
         sp.setDecimals(3)
         sp.setSingleStep(0.01)
         sp.setValue(float(current_value) if current_value is not None else 0.0)
         sp.setFixedWidth(120)
 
-        sl = QSlider(Qt.Orientation.Horizontal)
+        sl = Slider(Qt.Orientation.Horizontal)
         sl.setRange(int(min_v * 1000), int(max_v * 1000))
         sl.setValue(int(float(current_value) * 1000) if current_value is not None else 0)
         sl.valueChanged.connect(lambda v, s=sp: s.setValue(v / 1000.0))
@@ -194,7 +187,7 @@ def make_field_widget(
         getter = _getter
 
     elif origin is list or origin is List or field_type is list:
-        le = QLineEdit()
+        le = LineEdit()
         if current_value:
             import json
             le.setText(json.dumps(current_value))
@@ -223,7 +216,7 @@ def make_field_widget(
         getter = _getter
 
     else:
-        le = QLineEdit()
+        le = LineEdit()
         le.setText(str(current_value) if current_value is not None else "")
         le.setPlaceholderText(f"Enter {field_name}")
 
@@ -247,12 +240,12 @@ def make_nested_form(model_instance: BaseModel, parent=None) -> Tuple[QWidget, c
     Build a form for an entire Pydantic model.
     Returns (scroll_content, getter_dict) where getter_dict maps field names to getter functions.
     """
-    container = QFrame()
+    container = CardWidget()
     container.setObjectName("config-card")
     container.setStyleSheet(f"""
     QFrame#config-card {{
-        background-color: {ThemeManager.card_bg()};
-        border: 1px solid {ThemeManager.card_border()};
+        background-color: transparent;
+        border: none;
         border-radius: 10px;
         padding: 16px;
     }}
@@ -288,8 +281,8 @@ def make_nested_form(model_instance: BaseModel, parent=None) -> Tuple[QWidget, c
             sub_container = QFrame()
             sub_container.setStyleSheet(f"""
             QFrame {{
-                background-color: {ThemeManager.surface()};
-                border: 1px solid {ThemeManager.card_border()};
+                background-color: transparent;
+                border: 1px solid #d0d0d0;
                 border-radius: 8px;
                 padding: 8px;
                 margin: 4px 0;
@@ -301,7 +294,7 @@ def make_nested_form(model_instance: BaseModel, parent=None) -> Tuple[QWidget, c
             sub_title = field_name.replace("_", " ").title()
             sub_label = QLabel(sub_title)
             sub_label.setStyleSheet(
-                f"font-size: 11px; font-weight: 600; color: {ThemeManager.text_muted()}; text-transform: uppercase; letter-spacing: 1px;"
+                "font-size: 11px; font-weight: 600; color: #757575; text-transform: uppercase; letter-spacing: 1px;"
             )
             sub_layout.addWidget(sub_label)
 

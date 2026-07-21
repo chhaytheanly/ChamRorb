@@ -13,8 +13,7 @@ from PyQt6.QtWidgets import (
 
 from application.ui.config_editor.config_manager import ConfigManager
 from application.ui.config_editor.field_factory import make_nested_form
-from application.ui.theme import ThemeManager
-from application.ui.style import primary_btn_css, outline_btn_css, destructive_btn_css
+from qfluentwidgets import CardWidget, PrimaryPushButton, PushButton
 
 
 class DynamicConfigPage(QWidget):
@@ -39,19 +38,15 @@ class DynamicConfigPage(QWidget):
 
     def _build(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(16)
 
         header = QLabel(self._title)
-        header.setStyleSheet(
-            f"font-size: 20px; font-weight: 700; color: {ThemeManager.text_primary()};"
-        )
+        header.setStyleSheet("font-size: 22px; font-weight: 700;")
         layout.addWidget(header)
 
         desc = QLabel(self._description)
-        desc.setStyleSheet(
-            f"font-size: 12px; color: {ThemeManager.text_muted()};"
-        )
+        desc.setStyleSheet("color: #757575;")
         desc.setWordWrap(True)
         layout.addWidget(desc)
 
@@ -72,13 +67,11 @@ class DynamicConfigPage(QWidget):
         btn_row = QHBoxLayout()
         btn_row.setSpacing(8)
 
-        self._save_btn = QPushButton("Save Changes")
-        self._save_btn.setStyleSheet(primary_btn_css())
+        self._save_btn = PrimaryPushButton("Save changes")
         self._save_btn.clicked.connect(self._save)
         btn_row.addWidget(self._save_btn)
 
-        self._reset_btn = QPushButton("Reset to File")
-        self._reset_btn.setStyleSheet(outline_btn_css())
+        self._reset_btn = PushButton("Reset")
         self._reset_btn.clicked.connect(self._reload)
         btn_row.addWidget(self._reset_btn)
 

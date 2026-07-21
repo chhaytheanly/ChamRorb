@@ -26,6 +26,7 @@ class VisionThread(QThread):
     frame_ready = pyqtSignal(QImage)
     stats_ready = pyqtSignal(dict)
     session_error = pyqtSignal(str)
+    session_completed = pyqtSignal(str, str)
 
     def __init__(self, source: str = "realsense", api_url: str = "http://localhost:3000", parent=None):
         super().__init__(parent)
@@ -94,6 +95,8 @@ class VisionThread(QThread):
         filtered_det_count = 0
         last_tracks = sv.Detections.empty()
         last_tick = time.perf_counter()
+        last_frame_emit = 0.0
+        last_stats_emit = 0.0
         fps = 0.0
 
         while self._running:
@@ -161,27 +164,38 @@ class VisionThread(QThread):
             # periodic health events and total count queries.
             # This matches the old main.py cv2.imshow GUI behavior exactly.
 
-            rgb_image = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            h, w, ch = rgb_image.shape
-            bytes_per_line = ch * w
-            qimage = QImage(rgb_image.data, w, h, bytes_per_line, QImage.Format.Format_RGB888)
+            # GUI events are queued across threads. Limit images to 30 fps and
+            # telemetry to 10 Hz so inference can never flood the UI queue.
+            ui_now = time.perf_counter()
+            if ui_now - last_frame_emit >= 1 / 30:
+                rgb_image = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                h, w, ch = rgb_image.shape
+                bytes_per_line = ch * w
+                # Own the pixel data before emitting; the NumPy frame buffer is
+                # reused on the next loop iteration.
+                qimage = QImage(
+                    rgb_image.data, w, h, bytes_per_line, QImage.Format.Format_RGB888
+                ).copy()
+                self.frame_ready.emit(qimage)
+                last_frame_emit = ui_now
 
-            self.frame_ready.emit(qimage)
-            self.stats_ready.emit(
-                {
-                    "count": total,
-                    "fps": round(fps, 1),
-                    "inference_ms": round(last_inference_ms, 1),
-                    "tracks": len(tracks) if tracks is not None else 0,
-                    "raw_detections": raw_det_count,
-                    "filtered_detections": filtered_det_count,
-                    "running": runtime.running,
-                    "session_name": runtime.session_name or "",
-                    "session_id": runtime.active_session_id or "",
-                    "camera_connected": runtime.camera_connected,
-                    "redis_connected": publisher.redis_client is not None,
-                }
-            )
+            if ui_now - last_stats_emit >= 0.1:
+                self.stats_ready.emit(
+                    {
+                        "count": total,
+                        "fps": round(fps, 1),
+                        "inference_ms": round(last_inference_ms, 1),
+                        "tracks": len(tracks) if tracks is not None else 0,
+                        "raw_detections": raw_det_count,
+                        "filtered_detections": filtered_det_count,
+                        "running": runtime.running,
+                        "session_name": runtime.session_name or "",
+                        "session_id": runtime.active_session_id or "",
+                        "camera_connected": runtime.camera_connected,
+                        "redis_connected": publisher.redis_client is not None,
+                    }
+                )
+                last_stats_emit = ui_now
 
         camera.stop()
 
@@ -206,6 +220,7 @@ class VisionThread(QThread):
             )
             with urllib.request.urlopen(req, timeout=5):
                 pass
+            self.session_completed.emit("started", name)
         except Exception as e:
             self.session_error.emit(f"Session start failed: {e}")
 
@@ -224,6 +239,7 @@ class VisionThread(QThread):
             )
             with urllib.request.urlopen(req, timeout=5):
                 pass
+            self.session_completed.emit("stopped", "")
         except Exception as e:
             self.session_error.emit(f"Session stop failed: {e}")
 
