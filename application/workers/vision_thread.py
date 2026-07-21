@@ -22,14 +22,7 @@ from trackers.byte_track import ByteTrackWrapper
 
 
 class VisionThread(QThread):
-    """
-    Replaces the old main.py cv2.imshow GUI loop.
-    Instead of drawing stats via cv2.putText + cv2.imshow, this thread emits
-    frame_ready(QImage) for native PyQt6 rendering and stats_ready(dict) for
-    the UI stats panel. The inference/counting logic is identical to main.py.
-    Session management is delegated to the Express JS REST API so the DB
-    record is created before the Redis counter.control message is sent.
-    """
+
     frame_ready = pyqtSignal(QImage)
     stats_ready = pyqtSignal(dict)
     session_error = pyqtSignal(str)
@@ -42,6 +35,34 @@ class VisionThread(QThread):
         self._pending_start_name = None
         self._pending_start_operator = "local"
         self._pending_stop = False
+        self._config_reload_requested = False
+
+    def _load_config(self, path: str, schema_class):
+        with open(path) as f:
+            raw = yaml.safe_load(f)
+        return schema_class(**raw)
+
+    def _build_pipeline(self, publisher):
+        det_cfg = self._load_config("configs/detector.yaml", DetectorConfig)
+        trk_cfg = self._load_config("configs/tracker.yaml", TrackerConfig)
+        cnt_cfg = self._load_config("configs/counter.yaml", CounterConfig)
+
+        detector = build_detector("configs/detector.yaml")
+        tracker = ByteTrackWrapper("configs/tracker.yaml")
+
+        if cnt_cfg.mode == "line":
+            counter = LineCounter("configs/counter.yaml")
+        elif cnt_cfg.mode == "polygon":
+            counter = PolygonCounter("configs/counter.yaml")
+        elif cnt_cfg.mode == "zone":
+            counter = ZoneCounter("configs/counter.yaml")
+        else:
+            raise ValueError(f"Unsupported counter mode: {cnt_cfg.mode}")
+
+        if not hasattr(counter, "publisher"):
+            counter.publisher = publisher
+
+        return detector, tracker, counter, cnt_cfg, det_cfg
 
     def run(self):
         runtime = RuntimeState()
@@ -58,31 +79,12 @@ class VisionThread(QThread):
             self.stats_ready.emit({"error": f"Camera init failed: {e}"})
             return
 
-        def load_config(path: str, schema_class):
-            with open(path) as f:
-                raw = yaml.safe_load(f)
-            return schema_class(**raw)
-
-        det_cfg = load_config("configs/detector.yaml", DetectorConfig)
-        trk_cfg = load_config("configs/tracker.yaml", TrackerConfig)
-        cnt_cfg = load_config("configs/counter.yaml", CounterConfig)
-
-        detector = build_detector("configs/detector.yaml")
-        tracker = ByteTrackWrapper("configs/tracker.yaml")
-
-        if cnt_cfg.mode == "line":
-            counter = LineCounter("configs/counter.yaml")
-        elif cnt_cfg.mode == "polygon":
-            counter = PolygonCounter("configs/counter.yaml")
-        elif cnt_cfg.mode == "zone":
-            counter = ZoneCounter("configs/counter.yaml")
-        else:
-            self.stats_ready.emit({"error": f"Unsupported counter mode: {cnt_cfg.mode}"})
+        try:
+            detector, tracker, counter, cnt_cfg, det_cfg = self._build_pipeline(publisher)
+        except Exception as e:
+            self.stats_ready.emit({"error": f"Pipeline init failed: {e}"})
             camera.stop()
             return
-
-        if not hasattr(counter, "publisher"):
-            counter.publisher = publisher
 
         runtime.set_pipeline(detector=detector, tracker=tracker, counter=counter)
 
@@ -95,6 +97,14 @@ class VisionThread(QThread):
         fps = 0.0
 
         while self._running:
+            if self._config_reload_requested:
+                try:
+                    detector, tracker, counter, cnt_cfg, det_cfg = self._build_pipeline(publisher)
+                    runtime.set_pipeline(detector=detector, tracker=tracker, counter=counter)
+                except Exception:
+                    pass
+                self._config_reload_requested = False
+
             if self._pending_start_name:
                 self._do_start_session(self._pending_start_name, self._pending_start_operator)
                 self._pending_start_name = None
@@ -169,6 +179,7 @@ class VisionThread(QThread):
                     "session_name": runtime.session_name or "",
                     "session_id": runtime.active_session_id or "",
                     "camera_connected": runtime.camera_connected,
+                    "redis_connected": publisher.redis_client is not None,
                 }
             )
 
@@ -180,6 +191,9 @@ class VisionThread(QThread):
 
     def request_stop_session(self):
         self._pending_stop = True
+
+    def request_config_reload(self):
+        self._config_reload_requested = True
 
     def _do_start_session(self, name: str, operator: str = "local"):
         try:
