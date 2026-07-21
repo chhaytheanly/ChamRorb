@@ -2,7 +2,7 @@ model: fine_tuning_test.onnx
 engine: ultralytics
 device: cuda:0
 task: detect
-confidence: 0.2
+confidence: 0.5
 iou_threshold: 0.45
 img_size: 1024
 max_det: 300
