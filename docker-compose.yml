@@ -35,9 +35,10 @@ services:
       - "6379:6379"
     command: redis-server --appendonly yes
     volumes:
-      - ./redis_data:/data
+      - redis_data:/data
     restart: unless-stopped
 
 volumes:
   postgres_data:
   pgadmin_data:
+  redis_data:
