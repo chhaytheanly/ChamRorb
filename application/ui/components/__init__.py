@@ -10,6 +10,7 @@ from .common import (
     StatCard,
     StatusPill,
     VideoFeed,
+    apply_global_stylesheet,
     get_theme_color,
 )
 
@@ -25,5 +26,6 @@ __all__ = [
     "StatCard",
     "StatusPill",
     "VideoFeed",
+    "apply_global_stylesheet",
     "get_theme_color",
 ]

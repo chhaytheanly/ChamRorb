@@ -110,7 +110,12 @@ class HistoryPage(QWidget):
         self.table.setShowGrid(False)
         self.table.setAlternatingRowColors(True)
 
-        # Flat dark-mode table styling
+        self.table.selectionModel().selectionChanged.connect(self._on_selection_changed)
+        root.addWidget(self.table, 1)
+
+        self._apply_theme()
+
+    def _apply_theme(self):
         self.table.setStyleSheet(f"""
             TableWidget {{
                 background: {get_theme_color('bg_panel')};
@@ -162,9 +167,6 @@ class HistoryPage(QWidget):
                 height: 0;
             }}
         """)
-
-        self.table.selectionModel().selectionChanged.connect(self._on_selection_changed)
-        root.addWidget(self.table, 1)
 
     def set_loading(self, loading: bool):
         self.refresh_button.setEnabled(not loading)

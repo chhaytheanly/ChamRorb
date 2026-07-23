@@ -4,11 +4,10 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import (
     QDialog,
-    QFormLayout,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QVBoxLayout,
+    QWidget,
 )
 
 from qfluentwidgets import (
@@ -23,7 +22,7 @@ from qfluentwidgets import (
     setTheme,
     setThemeColor,
 )
-from qfluentwidgets.common.icon import toQIcon
+from qfluentwidgets.common.config import qconfig
 
 from application.ui.pages.camera_page import CameraPage
 from application.ui.pages.dashboard_page import DashboardPage
@@ -32,13 +31,8 @@ from application.ui.pages.live_page import LiveCountPage
 from application.ui.pages.settings_page import SettingsPage
 from application.ui.pages.tuning_page import TuningPage
 from application.controllers import ApplicationController
-from application.ui.components import FontSize, Spacing
+from application.ui.components import FONT_FAMILY, FontSize, Spacing, apply_global_stylesheet, get_theme_color
 from application.workers.session_thread import SessionListThread
-
-
-def _icon(name: str, fallback):
-    icon = getattr(FIF, name, fallback)
-    return toQIcon(icon)
 
 
 class StartSessionDialog(QDialog):
@@ -46,42 +40,55 @@ class StartSessionDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Start Session")
         self.setModal(True)
-        self.setMinimumWidth(420)
+        self.setMinimumWidth(380)
+
+        self.setStyleSheet(f"""
+            QDialog {{
+                background: {get_theme_color('bg_surface')};
+            }}
+        """)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(16)
 
-        title = QLabel("Create a new counting session")
-        title.setStyleSheet(f"font-size: {FontSize.TITLE}px; font-weight: 700;")
+        title = QLabel("Start Session")
+        title.setStyleSheet(
+            f"font-size: {FontSize.TITLE}px; font-weight: 700; "
+            f"color: {get_theme_color('text_primary')}; background: transparent;"
+        )
         layout.addWidget(title)
 
-        form = QFormLayout()
-        form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
-        form.setFormAlignment(Qt.AlignmentFlag.AlignTop)
-        form.setHorizontalSpacing(14)
-        form.setVerticalSpacing(12)
+        for label_text, placeholder, default, attr_name in [
+            ("Session name", "e.g. Morning Shift", "PyQt Session", "name_input"),
+            ("Operator", "e.g. john_doe", "local", "operator_input"),
+        ]:
+            lbl = QLabel(label_text)
+            lbl.setStyleSheet(
+                f"font-size: {FontSize.CAPTION}px; font-weight: 600; "
+                f"color: {get_theme_color('text_secondary')}; background: transparent;"
+            )
+            layout.addWidget(lbl)
 
-        self.name_input = LineEdit(self)
-        self.name_input.setText("PyQt Session")
-        self.name_input.setPlaceholderText("Session name")
-        form.addRow("Session name", self.name_input)
+            input_widget = LineEdit(self)
+            input_widget.setText(default)
+            input_widget.setPlaceholderText(placeholder)
+            input_widget.setFixedHeight(36)
+            setattr(self, attr_name, input_widget)
+            layout.addWidget(input_widget)
 
-        self.operator_input = LineEdit(self)
-        self.operator_input.setText("local")
-        self.operator_input.setPlaceholderText("Operator name")
-        form.addRow("Operator", self.operator_input)
-
-        layout.addLayout(form)
+        layout.addSpacing(4)
 
         button_row = QHBoxLayout()
         button_row.addStretch(1)
 
         cancel_button = PushButton("Cancel", self)
+        cancel_button.setFixedHeight(34)
         cancel_button.clicked.connect(self.reject)
         button_row.addWidget(cancel_button)
 
-        start_button = PrimaryPushButton("Start Session", self)
+        start_button = PrimaryPushButton("Start", self)
+        start_button.setFixedHeight(34)
         start_button.clicked.connect(self.accept)
         button_row.addWidget(start_button)
 
@@ -138,34 +145,16 @@ class MainWindow(MSFluentWindow):
         self.settings_page.settings_changed.connect(self._on_settings_changed)
 
     def _build_navigation(self):
-        self.addSubInterface(
-            self.dashboard_page, _icon("HOME", FIF.SETTING), "Dashboard"
-        )
-        self.addSubInterface(
-            self.live_page, _icon("PLAY", FIF.SETTING), "Live Count"
-        )
-        self.addSubInterface(
-            self.history_page, _icon("HISTORY", FIF.SETTING), "History"
-        )
-        self.addSubInterface(
-            self.tuning_page,
-            _icon("SETTING", FIF.SETTING),
-            "Engine Tuning",
-        )
-        self.addSubInterface(
-            self.camera_page,
-            _icon("VIDEO", FIF.SETTING),
-            "Camera Setup",
-        )
-        self.addSubInterface(
-            self.settings_page,
-            _icon("SETTING", FIF.SETTING),
-            "Settings",
-        )
+        self.addSubInterface(self.dashboard_page, FIF.HOME, "Dashboard")
+        self.addSubInterface(self.live_page, FIF.PLAY, "Live Count")
+        self.addSubInterface(self.history_page, FIF.HISTORY, "History")
+        self.addSubInterface(self.tuning_page, FIF.SETTING, "Engine Tuning")
+        self.addSubInterface(self.camera_page, FIF.VIDEO, "Camera Setup")
+        self.addSubInterface(self.settings_page, FIF.SETTING, "Settings")
 
         self.navigationInterface.addItem(
             routeKey="theme-toggle",
-            icon=_icon("BRUSH", FIF.SETTING),
+            icon=FIF.BRUSH,
             text="Theme",
             onClick=self._toggle_theme,
             selectable=False,
@@ -187,9 +176,17 @@ class MainWindow(MSFluentWindow):
         self.controller.start()
 
     def _toggle_theme(self):
+        from PyQt6.QtWidgets import QApplication
         self._dark_mode = not self._dark_mode
         setTheme(Theme.DARK if self._dark_mode else Theme.LIGHT)
+        apply_global_stylesheet(QApplication.instance())
+        self._refresh_all_stylesheets()
         self._set_status("Dark mode enabled" if self._dark_mode else "Light mode enabled")
+
+    def _refresh_all_stylesheets(self):
+        for widget in self.findChildren(QWidget):
+            if hasattr(widget, '_apply_theme'):
+                widget._apply_theme()
 
     def _set_status(self, message: str):
         self.setStatusTip(message)
