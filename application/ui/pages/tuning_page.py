@@ -1,10 +1,11 @@
 from PyQt6.QtCore import pyqtSignal, Qt
 from PyQt6.QtWidgets import QVBoxLayout, QWidget, QScrollArea, QFrame
+from qfluentwidgets import CardWidget, StrongBodyLabel
 
 from application.ui.config_editor.config_manager import ConfigManager
 from application.ui.config_editor.dynamic_form import DynamicConfigPage
 from configs.schema import DetectorConfig, TrackerConfig, CounterConfig
-from application.ui.components import PageHeader
+from application.ui.components import FONT_FAMILY, FontSize, Spacing, get_theme_color
 
 
 class TuningPage(QWidget):
@@ -17,13 +18,8 @@ class TuningPage(QWidget):
 
     def _build(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(16)
-
-        layout.addWidget(PageHeader(
-            "Engine Tuning",
-            "Configure detector, tracker, and counter parameters for the vision pipeline.",
-        ))
+        layout.setContentsMargins(Spacing.PAGE, Spacing.PAGE, Spacing.PAGE, Spacing.PAGE)
+        layout.setSpacing(Spacing.SECTION)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -44,23 +40,23 @@ class TuningPage(QWidget):
         scroll_content.setStyleSheet("background: transparent;")
         content_layout = QVBoxLayout(scroll_content)
         content_layout.setContentsMargins(0, 0, 0, 0)
-        content_layout.setSpacing(24) 
+        content_layout.setSpacing(Spacing.SECTION)
 
         configs = [
             {
-                "title": "Detector Configuration",
+                "title": "Detector",
                 "desc": "Tune detection model, confidence thresholds, and inference settings.",
                 "path": "configs/detector.yaml",
                 "schema": DetectorConfig,
             },
             {
-                "title": "Tracker Configuration",
+                "title": "Tracker",
                 "desc": "Adjust tracking activation, buffer size, and matching thresholds.",
                 "path": "configs/tracker.yaml",
                 "schema": TrackerConfig,
             },
             {
-                "title": "Counter Configuration",
+                "title": "Counter",
                 "desc": "Set counting mode (line/polygon/zone) and define region coordinates.",
                 "path": "configs/counter.yaml",
                 "schema": CounterConfig,
@@ -72,13 +68,28 @@ class TuningPage(QWidget):
             cm.config_saved.connect(lambda path, key=cfg["title"]: self.config_saved.emit(f"{key}: {path}"))
             self._managers.append(cm)
 
+            card = CardWidget()
+            card_layout = QVBoxLayout(card)
+            card_layout.setContentsMargins(16, 12, 16, 8)
+            card_layout.setSpacing(4)
+
+            title_lbl = StrongBodyLabel(cfg["title"], card)
+            title_lbl.setStyleSheet(f"font-size: {FontSize.SUBTITLE}px; color: {get_theme_color('text_primary')};")
+            card_layout.addWidget(title_lbl)
+
+            desc_lbl = StrongBodyLabel(cfg["desc"], card)
+            desc_lbl.setStyleSheet(f"font-size: {FontSize.CAPTION}px; color: {get_theme_color('text_secondary')}; font-weight: 400;")
+            card_layout.addWidget(desc_lbl)
+
             page = DynamicConfigPage(
                 title=cfg["title"],
                 description=cfg["desc"],
                 config_manager=cm,
+                show_header=False,
             )
-            
-            content_layout.addWidget(page)
+            card_layout.addWidget(page)
+
+            content_layout.addWidget(card)
 
         content_layout.addStretch()
         scroll.setWidget(scroll_content)

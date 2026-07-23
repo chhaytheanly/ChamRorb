@@ -10,22 +10,31 @@ from PyQt6.QtWidgets import (
 )
 from qfluentwidgets import PrimaryPushButton, PushButton, TableWidget
 
-from application.ui.components import PageHeader, get_theme_color
+from application.ui.components import FONT_FAMILY, FontSize, PageHeader, Spacing, get_theme_color
 
 
 class StatusBadge(QWidget):
     """Small inline status badge for table cells."""
-    _STYLES = {
-        "completed": ("#4EC9B0", "Completed"),
-        "active": ("#2563EB", "Active"),
-        "running": ("#2563EB", "Running"),
-        "error": ("#F14C4C", "Error"),
-        "stopped": ("#D13438", "Stopped"),
+    _LABELS = {
+        "completed": "Completed",
+        "active": "Active",
+        "running": "Running",
+        "error": "Error",
+        "stopped": "Stopped",
     }
 
     def __init__(self, status: str, parent=None):
         super().__init__(parent)
-        color, label_text = self._STYLES.get(status.lower(), ("#6A6A6A", status.title()))
+        label_text = self._LABELS.get(status.lower(), status.title())
+        key = status.lower()
+        if key in ("active", "running"):
+            color = get_theme_color("accent")
+        elif key == "completed":
+            color = get_theme_color("success")
+        elif key in ("error", "stopped"):
+            color = get_theme_color("danger")
+        else:
+            color = get_theme_color("text_muted")
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(8, 3, 8, 3)
@@ -34,7 +43,7 @@ class StatusBadge(QWidget):
         lbl = QLabel(label_text, self)
         lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lbl.setStyleSheet(
-            f"color: {color}; font-size: 11px; font-weight: 600; background: transparent;"
+            f"color: {color}; font-size: {FontSize.CAPTION}px; font-weight: 600; background: transparent;"
         )
         layout.addWidget(lbl)
 
@@ -56,7 +65,7 @@ class HistoryPage(QWidget):
 
     def _build_ui(self):
         root = QVBoxLayout(self)
-        root.setContentsMargins(28, 24, 28, 24)
+        root.setContentsMargins(Spacing.PAGE, Spacing.PAGE, Spacing.PAGE, Spacing.PAGE)
         root.setSpacing(0)
 
         # Header row with buttons inline
@@ -109,8 +118,8 @@ class HistoryPage(QWidget):
                 border-radius: 6px;
                 gridline-color: transparent;
                 selection-background-color: {get_theme_color('accent_muted')};
-                font-family: 'JetBrains Mono', monospace;
-                font-size: 12px;
+                font-family: {FONT_FAMILY};
+                font-size: {FontSize.BODY - 1}px;
             }}
             TableWidget::item {{
                 padding: 6px 12px;
@@ -124,8 +133,8 @@ class HistoryPage(QWidget):
             QHeaderView::section {{
                 background: {get_theme_color('bg_surface')};
                 color: {get_theme_color('text_secondary')};
-                font-family: 'JetBrains Mono', monospace;
-                font-size: 11px;
+                font-family: {FONT_FAMILY};
+                font-size: {FontSize.CAPTION}px;
                 font-weight: 700;
                 letter-spacing: 0.5px;
                 text-transform: uppercase;

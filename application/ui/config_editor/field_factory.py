@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import (
 
 from qfluentwidgets import CheckBox, ComboBox, DoubleSpinBox, LineEdit, Slider, SpinBox
 
-from application.ui.components import get_theme_color
+from application.ui.components import FONT_FAMILY, FontSize, get_theme_color
 
 
 def _field_stylesheet() -> str:
@@ -30,13 +30,13 @@ def _field_stylesheet() -> str:
         }}
         QLabel#field-label {{
             color: {text};
-            font-size: 12px;
+            font-size: {FontSize.BODY}px;
             font-weight: 600;
             background: transparent;
         }}
         QLabel#field-desc {{
             color: {muted};
-            font-size: 11px;
+            font-size: {FontSize.CAPTION}px;
             background: transparent;
         }}
     """
@@ -53,8 +53,8 @@ def _input_stylesheet() -> str:
             border: 1px solid {border};
             border-radius: 4px;
             padding: 4px 8px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 13px;
+            font-family: {FONT_FAMILY};
+            font-size: {FontSize.BODY}px;
         }}
         LineEdit:focus, SpinBox:focus, DoubleSpinBox:focus, ComboBox:focus {{
             border: 1px solid {get_theme_color('border_focus')};
@@ -106,8 +106,8 @@ def _make_slider_row(spin, sl):
     value_lbl.setFixedWidth(50)
     value_lbl.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
     value_lbl.setStyleSheet(
-        f"color: {get_theme_color('text_primary')}; font-family: 'JetBrains Mono', monospace; "
-        f"font-size: 13px; background: transparent;"
+        f"color: {get_theme_color('text_primary')}; font-family: {FONT_FAMILY}; "
+        f"font-size: {FontSize.BODY}px; background: transparent;"
     )
 
     cl.addWidget(spin)
@@ -204,7 +204,7 @@ def make_field_widget(
         cb.setChecked(bool(current_value) if current_value is not None else False)
         cb.setText("Enabled" if current_value else "Disabled")
         cb.setStyleSheet(
-            f"CheckBox {{ color: {get_theme_color('text_primary')}; background: transparent; font-size: 13px; }}"
+            f"CheckBox {{ color: {get_theme_color('text_primary')}; background: transparent; font-size: {FontSize.BODY}px; }}"
         )
         cb.stateChanged.connect(
             lambda s, c=cb: c.setText("Enabled" if s else "Disabled")
@@ -364,7 +364,7 @@ def make_nested_form(
             sub_title = field_name.replace("_", " ").title()
             sub_label = QLabel(sub_title)
             sub_label.setStyleSheet(
-                f"color: {get_theme_color('text_secondary')}; font-size: 11px; font-weight: 700; "
+                f"color: {get_theme_color('text_secondary')}; font-size: {FontSize.CAPTION}px; font-weight: 700; "
                 f"letter-spacing: 1px; background: transparent; padding-top: 6px;"
             )
             nested_layout.addWidget(sub_label)
