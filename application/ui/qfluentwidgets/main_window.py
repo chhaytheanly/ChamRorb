@@ -4,10 +4,9 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import (
     QDialog,
-    QFormLayout,
+    QFrame,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QVBoxLayout,
 )
 
@@ -32,7 +31,7 @@ from application.ui.pages.live_page import LiveCountPage
 from application.ui.pages.settings_page import SettingsPage
 from application.ui.pages.tuning_page import TuningPage
 from application.controllers import ApplicationController
-from application.ui.components import FontSize, Spacing
+from application.ui.components import FONT_FAMILY, FontSize, Spacing, get_theme_color
 from application.workers.session_thread import SessionListThread
 
 
@@ -48,40 +47,104 @@ class StartSessionDialog(QDialog):
         self.setModal(True)
         self.setMinimumWidth(420)
 
+        self.setStyleSheet(f"""
+            QDialog {{
+                background: {get_theme_color('bg_surface')};
+            }}
+        """)
+
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 20, 20, 20)
-        layout.setSpacing(16)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(20)
 
         title = QLabel("Create a new counting session")
-        title.setStyleSheet(f"font-size: {FontSize.TITLE}px; font-weight: 700;")
+        title.setStyleSheet(
+            f"font-size: {FontSize.TITLE}px; font-weight: 700; "
+            f"color: {get_theme_color('text_primary')}; background: transparent;"
+        )
         layout.addWidget(title)
 
-        form = QFormLayout()
-        form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
-        form.setFormAlignment(Qt.AlignmentFlag.AlignTop)
-        form.setHorizontalSpacing(14)
-        form.setVerticalSpacing(12)
+        subtitle = QLabel("Fill in the details below to start a new counting session.")
+        subtitle.setStyleSheet(
+            f"font-size: {FontSize.BODY}px; color: {get_theme_color('text_secondary')}; "
+            f"background: transparent;"
+        )
+        layout.addWidget(subtitle)
 
-        self.name_input = LineEdit(self)
-        self.name_input.setText("PyQt Session")
-        self.name_input.setPlaceholderText("Session name")
-        form.addRow("Session name", self.name_input)
+        form_frame = QFrame()
+        form_frame.setStyleSheet(f"""
+            QFrame {{
+                background: {get_theme_color('bg_panel')};
+                border: 1px solid {get_theme_color('border_subtle')};
+                border-radius: 8px;
+            }}
+        """)
+        form_layout = QVBoxLayout(form_frame)
+        form_layout.setContentsMargins(16, 16, 16, 16)
+        form_layout.setSpacing(16)
 
-        self.operator_input = LineEdit(self)
-        self.operator_input.setText("local")
-        self.operator_input.setPlaceholderText("Operator name")
-        form.addRow("Operator", self.operator_input)
+        for label_text, placeholder, default, attr_name in [
+            ("Session name", "e.g. Morning Shift", "PyQt Session", "name_input"),
+            ("Operator", "e.g. john_doe", "local", "operator_input"),
+        ]:
+            field_layout = QVBoxLayout()
+            field_layout.setSpacing(4)
 
-        layout.addLayout(form)
+            lbl = QLabel(label_text)
+            lbl.setStyleSheet(
+                f"font-size: {FontSize.CAPTION}px; font-weight: 600; "
+                f"color: {get_theme_color('text_secondary')}; background: transparent;"
+            )
+            field_layout.addWidget(lbl)
+
+            input_widget = LineEdit(self)
+            input_widget.setText(default)
+            input_widget.setPlaceholderText(placeholder)
+            input_widget.setFixedHeight(36)
+            input_widget.setStyleSheet(f"""
+                LineEdit {{
+                    background: {get_theme_color('bg_input')};
+                    color: {get_theme_color('text_primary')};
+                    border: 1px solid {get_theme_color('border_subtle')};
+                    border-radius: 4px;
+                    padding: 4px 8px;
+                    font-family: {FONT_FAMILY};
+                    font-size: {FontSize.BODY}px;
+                }}
+                LineEdit:focus {{
+                    border: 1px solid {get_theme_color('border_focus')};
+                }}
+            """)
+            setattr(self, attr_name, input_widget)
+            field_layout.addWidget(input_widget)
+
+            form_layout.addLayout(field_layout)
+
+        layout.addWidget(form_frame)
 
         button_row = QHBoxLayout()
         button_row.addStretch(1)
 
         cancel_button = PushButton("Cancel", self)
+        cancel_button.setFixedHeight(34)
+        cancel_button.setStyleSheet(f"""
+            PushButton {{
+                background: {get_theme_color('bg_input')};
+                color: {get_theme_color('text_primary')};
+                border: 1px solid {get_theme_color('border_subtle')};
+                border-radius: 4px;
+                padding: 0 16px;
+                font-size: {FontSize.BODY}px;
+            }}
+            PushButton:hover {{
+                background: {get_theme_color('bg_panel_hover')};
+            }}
+        """)
         cancel_button.clicked.connect(self.reject)
         button_row.addWidget(cancel_button)
 
         start_button = PrimaryPushButton("Start Session", self)
+        start_button.setFixedHeight(34)
         start_button.clicked.connect(self.accept)
         button_row.addWidget(start_button)
 
