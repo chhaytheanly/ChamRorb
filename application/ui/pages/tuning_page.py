@@ -14,7 +14,9 @@ class TuningPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._managers = []
+        self._card_labels = []
         self._build()
+        self._apply_theme()
 
     def _build(self):
         layout = QVBoxLayout(self)
@@ -74,11 +76,11 @@ class TuningPage(QWidget):
             card_layout.setSpacing(4)
 
             title_lbl = StrongBodyLabel(cfg["title"], card)
-            title_lbl.setStyleSheet(f"font-size: {FontSize.SUBTITLE}px; color: {get_theme_color('text_primary')};")
+            self._card_labels.append(("title", title_lbl))
             card_layout.addWidget(title_lbl)
 
             desc_lbl = StrongBodyLabel(cfg["desc"], card)
-            desc_lbl.setStyleSheet(f"font-size: {FontSize.CAPTION}px; color: {get_theme_color('text_secondary')}; font-weight: 400;")
+            self._card_labels.append(("desc", desc_lbl))
             card_layout.addWidget(desc_lbl)
 
             page = DynamicConfigPage(
@@ -94,3 +96,10 @@ class TuningPage(QWidget):
         content_layout.addStretch()
         scroll.setWidget(scroll_content)
         layout.addWidget(scroll, 1)
+
+    def _apply_theme(self):
+        for kind, widget in self._card_labels:
+            if kind == "title":
+                widget.setStyleSheet(f"font-size: {FontSize.SUBTITLE}px; color: {get_theme_color('text_primary')}; background: transparent;")
+            elif kind == "desc":
+                widget.setStyleSheet(f"font-size: {FontSize.CAPTION}px; color: {get_theme_color('text_secondary')}; font-weight: 400; background: transparent;")

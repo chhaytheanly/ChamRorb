@@ -1,4 +1,4 @@
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -102,6 +102,9 @@ class DynamicConfigPage(QWidget):
 
 
         self._reload()
+
+    def _apply_theme(self):
+        QTimer.singleShot(0, self._reload)
 
     def _reload(self):
         for i in reversed(range(self._form_layout.count())):

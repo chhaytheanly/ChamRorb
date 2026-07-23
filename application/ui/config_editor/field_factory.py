@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import (
     QFrame,
 )
 
-from qfluentwidgets import CheckBox, ComboBox, DoubleSpinBox, LineEdit, Slider, SpinBox
+from qfluentwidgets import CheckBox, ComboBox, DoubleSpinBox, LineEdit, PushButton, Slider, SpinBox
 
 from application.ui.components import FONT_FAMILY, FontSize, get_theme_color
 
@@ -144,6 +144,7 @@ def make_field_widget(
     """
     Build a flat PyQt6 widget for a single Pydantic field.
     Returns (widget_row, getter_function).
+    For Optional fields, wraps the input with an enable/disable toggle.
     """
     container = QFrame()
     container.setObjectName("field-row")
@@ -306,8 +307,33 @@ def make_field_widget(
         getter = _getter
 
     if getter is not None and widget is not None:
-        if inner.count() == 0:
-            inner.addWidget(widget)
+        if is_opt:
+            enable_cb = CheckBox("Set")
+            enable_cb.setChecked(current_value is not None)
+            enable_cb.setStyleSheet(
+                f"CheckBox {{ color: {get_theme_color('text_secondary')}; background: transparent; font-size: {FontSize.CAPTION}px; }}"
+            )
+            inner.addWidget(enable_cb)
+
+            def _toggle_enabled(checked, w=widget, cb=enable_cb):
+                w.setEnabled(bool(checked))
+                if not checked:
+                    cb.setText("Set")
+                else:
+                    cb.setText("Set")
+
+            enable_cb.stateChanged.connect(_toggle_enabled)
+            widget.setEnabled(current_value is not None)
+
+            raw_getter = getter
+            def _opt_getter(cb=enable_cb, g=raw_getter):
+                if not cb.isChecked():
+                    return None
+                return g()
+
+            getter = _opt_getter
+
+        inner.addWidget(widget)
         inner.addStretch()
         layout.addLayout(inner)
 
@@ -322,6 +348,7 @@ def make_nested_form(
     """
     Build a flat form for an entire Pydantic model.
     Nested BaseModel fields are rendered inline with indent — no border boxes.
+    Optional nested models that are None show a "Create" button.
     Returns (scroll_content, getter_dict).
     """
     container = QWidget()
@@ -332,12 +359,35 @@ def make_nested_form(
     layout.setSpacing(4)
 
     getters: Dict[str, callable] = {}
+    nested_widgets: Dict[str, Tuple[QWidget, callable, QWidget]] = {}
+
+    def _build_nested(field_name, inner_type, current_value, parent_layout, getters_ref):
+        nested_container = QWidget()
+        nested_container.setStyleSheet("background: transparent;")
+        nested_layout = QVBoxLayout(nested_container)
+        nested_layout.setContentsMargins(12, 4, 0, 4)
+        nested_layout.setSpacing(2)
+
+        sub_title = field_name.replace("_", " ").title()
+        sub_label = QLabel(sub_title)
+        sub_label.setStyleSheet(
+            f"color: {get_theme_color('text_secondary')}; font-size: {FontSize.CAPTION}px; font-weight: 700; "
+            f"letter-spacing: 1px; background: transparent; padding-top: 6px;"
+        )
+        nested_layout.addWidget(sub_label)
+
+        sub_widget, sub_collect = make_nested_form(current_value, compact=True)
+        getters_ref[field_name] = sub_collect
+        nested_layout.addWidget(sub_widget)
+        parent_layout.addWidget(nested_container)
+        return nested_container
 
     for field_name, field_info in model_instance.model_fields.items():
         current_value = getattr(model_instance, field_name, None)
         field_type = field_info.annotation
 
-        if _is_optional(field_type):
+        is_opt = _is_optional(field_type)
+        if is_opt:
             inner_type = _unwrap_optional(field_type)
         else:
             inner_type = field_type
@@ -354,12 +404,13 @@ def make_nested_form(
         )
 
         if is_nested and current_value is not None:
-            # Render nested model inline with indent instead of bordered box
-            nested_container = QWidget()
-            nested_container.setStyleSheet("background: transparent;")
-            nested_layout = QVBoxLayout(nested_container)
-            nested_layout.setContentsMargins(12, 4, 0, 4)
-            nested_layout.setSpacing(2)
+            _build_nested(field_name, inner_type, current_value, layout, getters)
+        elif is_nested and is_opt and current_value is None:
+            wrapper = QWidget()
+            wrapper.setStyleSheet("background: transparent;")
+            wrapper_l = QVBoxLayout(wrapper)
+            wrapper_l.setContentsMargins(0, 0, 0, 0)
+            wrapper_l.setSpacing(2)
 
             sub_title = field_name.replace("_", " ").title()
             sub_label = QLabel(sub_title)
@@ -367,12 +418,37 @@ def make_nested_form(
                 f"color: {get_theme_color('text_secondary')}; font-size: {FontSize.CAPTION}px; font-weight: 700; "
                 f"letter-spacing: 1px; background: transparent; padding-top: 6px;"
             )
-            nested_layout.addWidget(sub_label)
+            wrapper_l.addWidget(sub_label)
 
-            sub_widget, sub_collect = make_nested_form(current_value, compact=True)
-            getters[field_name] = sub_collect
-            nested_layout.addWidget(sub_widget)
-            layout.addWidget(nested_container)
+            def _create_nested(f=field_name, it=inner_type, w=wrapper, wl=wrapper_l):
+                instance = it()
+                for i in reversed(range(wl.count())):
+                    item = wl.itemAt(i)
+                    if item.widget():
+                        item.widget().deleteLater()
+                    elif item.layout():
+                        self_layout = item.layout()
+                        self_layout.deleteLater()
+                sub_label2 = QLabel(f.replace("_", " ").title())
+                sub_label2.setStyleSheet(
+                    f"color: {get_theme_color('text_secondary')}; font-size: {FontSize.CAPTION}px; font-weight: 700; "
+                    f"letter-spacing: 1px; background: transparent; padding-top: 6px;"
+                )
+                wl.addWidget(sub_label2)
+                _build_nested(f, it, instance, wl, getters)
+
+            create_btn = qfluentwidgets.PushButton(f"+ {sub_title}")
+            create_btn.setFixedHeight(28)
+            create_btn.setFixedWidth(140)
+            create_btn.setStyleSheet(
+                f"PushButton {{ color: {get_theme_color('accent')}; background: transparent; "
+                f"font-size: {FontSize.CAPTION}px; font-weight: 600; border: none; }}"
+            )
+            create_btn.clicked.connect(_create_nested)
+            wrapper_l.addWidget(create_btn)
+
+            getters[field_name] = lambda: None
+            layout.addWidget(wrapper)
         else:
             w, g = make_field_widget(field_name, field_info, current_value, compact=compact)
             getters[field_name] = g

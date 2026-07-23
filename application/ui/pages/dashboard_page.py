@@ -129,6 +129,15 @@ class DashboardPage(QWidget):
         content.addLayout(side, 1)
         layout.addLayout(content, 1)
 
+        self._apply_theme()
+
+    def _apply_theme(self):
+        self.event_text.setStyleSheet(f"color: {get_theme_color('text_secondary')}; background: transparent;")
+        self.session_name.setStyleSheet(
+            f"font-size: {FontSize.SUBTITLE}px; font-weight: 600; color: {get_theme_color('text_primary')}; background: transparent;"
+        )
+        self.session_id.setStyleSheet(f"color: {get_theme_color('text_secondary')}; background: transparent;")
+
     def on_frame(self, image: QImage):
         self.video.set_frame(image)
 

@@ -33,6 +33,86 @@ class Spacing:
     TIGHT = 4
 
 
+def apply_global_stylesheet(app):
+    """Apply a theme-aware global stylesheet."""
+    if isDarkTheme():
+        handle_color = "#4a4a4a"
+        handle_hover = "#5a5a5a"
+        tooltip_bg = "#2d2d2d"
+        tooltip_border = "#3f3f3f"
+        tooltip_text = "#e0e0e0"
+        selection_bg = "rgba(37, 99, 235, 0.3)"
+        selection_text = "#ffffff"
+    else:
+        handle_color = "#c0c0c0"
+        handle_hover = "#a0a0a0"
+        tooltip_bg = "#ffffff"
+        tooltip_border = "#e0e0e0"
+        tooltip_text = "#333333"
+        selection_bg = "rgba(37, 99, 235, 0.15)"
+        selection_text = "#000000"
+
+    app.setStyleSheet(f"""
+        QApplication {{
+            font-family: {FONT_FAMILY_CSS};
+        }}
+
+        QScrollBar:vertical {{
+            background: transparent;
+            width: 8px;
+            margin: 0;
+        }}
+        QScrollBar::handle:vertical {{
+            background: {handle_color};
+            border-radius: 4px;
+            min-height: 30px;
+        }}
+        QScrollBar::handle:vertical:hover {{
+            background: {handle_hover};
+        }}
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+            height: 0;
+        }}
+        QScrollBar:horizontal {{
+            background: transparent;
+            height: 8px;
+            margin: 0;
+        }}
+        QScrollBar::handle:horizontal {{
+            background: {handle_color};
+            border-radius: 4px;
+            min-width: 30px;
+        }}
+        QScrollBar::handle:horizontal:hover {{
+            background: {handle_hover};
+        }}
+        QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{
+            width: 0;
+        }}
+
+        QToolTip {{
+            background: {tooltip_bg};
+            border: 1px solid {tooltip_border};
+            border-radius: 4px;
+            color: {tooltip_text};
+            padding: 4px 8px;
+            font-size: 11px;
+        }}
+
+        QWidget:focus {{
+            outline: none;
+        }}
+
+        QListView, QTreeView, QTableView {{
+            outline: none;
+        }}
+        QListView::item:selected, QTreeView::item:selected, QTableView::item:selected {{
+            background: {selection_bg};
+            color: {selection_text};
+        }}
+    """)
+
+
 def hex_to_rgba(hex_color: str, alpha: float) -> str:
     """Converts a hex color string to an rgba() string for stylesheets."""
     hex_color = hex_color.lstrip('#')
@@ -108,24 +188,29 @@ class PageHeader(QWidget):
             icon_widget.setFixedSize(24, 24)
             title_row.addWidget(icon_widget)
 
-        title_label = SubtitleLabel(title, self)
-        title_label.setStyleSheet(f"color: {get_theme_color('text_primary')};")
-        title_row.addWidget(title_label)
+        self._title_label = SubtitleLabel(title, self)
+        title_row.addWidget(self._title_label)
         title_row.addStretch()
         layout.addLayout(title_row)
 
+        self._subtitle_label = None
         if subtitle:
-            caption = BodyLabel(subtitle, self)
-            caption.setWordWrap(True)
-            caption.setStyleSheet(f"color: {get_theme_color('text_secondary')};")
-            layout.addWidget(caption)
+            self._subtitle_label = BodyLabel(subtitle, self)
+            self._subtitle_label.setWordWrap(True)
+            layout.addWidget(self._subtitle_label)
 
-        # Bottom border line
-        separator = QFrame(self)
-        separator.setFrameShape(QFrame.Shape.HLine)
-        separator.setFixedHeight(1)
-        separator.setStyleSheet(f"background: {get_theme_color('border_subtle')}; border: none;")
-        layout.addWidget(separator)
+        self._separator = QFrame(self)
+        self._separator.setFrameShape(QFrame.Shape.HLine)
+        self._separator.setFixedHeight(1)
+        layout.addWidget(self._separator)
+
+        self._apply_theme()
+
+    def _apply_theme(self):
+        self._title_label.setStyleSheet(f"color: {get_theme_color('text_primary')}; background: transparent;")
+        if self._subtitle_label:
+            self._subtitle_label.setStyleSheet(f"color: {get_theme_color('text_secondary')}; background: transparent;")
+        self._separator.setStyleSheet(f"background: {get_theme_color('border_subtle')}; border: none;")
 
 
 class StatCard(CardWidget):
@@ -147,29 +232,35 @@ class StatCard(CardWidget):
             icon_w.setFixedSize(16, 16)
             header_row.addWidget(icon_w)
             
-        label = CaptionLabel(title.upper(), self)
-        label.setStyleSheet(
-            f"font-weight: 600; letter-spacing: 0.5px; color: {get_theme_color('text_secondary')};"
-        )
-        header_row.addWidget(label)
+        self._label = CaptionLabel(title.upper(), self)
+        header_row.addWidget(self._label)
         header_row.addStretch()
         layout.addLayout(header_row)
         
         row = QHBoxLayout()
         row.setSpacing(6)
         self.value_label = SubtitleLabel(value, self)
-        self.value_label.setStyleSheet(
-            f"font-size: {FontSize.STAT}px; font-weight: 700; color: {get_theme_color('text_primary')}; font-family: {FONT_FAMILY};"
-        )
         row.addWidget(self.value_label)
         
+        self._unit_label = None
         if unit:
-            unit_label = CaptionLabel(unit, self)
-            unit_label.setStyleSheet(f"color: {get_theme_color('text_secondary')}; font-weight: 500;")
-            row.addWidget(unit_label, alignment=Qt.AlignmentFlag.AlignBottom)
+            self._unit_label = CaptionLabel(unit, self)
+            row.addWidget(self._unit_label, alignment=Qt.AlignmentFlag.AlignBottom)
             
         row.addStretch()
         layout.addLayout(row)
+
+        self._apply_theme()
+
+    def _apply_theme(self):
+        self._label.setStyleSheet(
+            f"font-weight: 600; letter-spacing: 0.5px; color: {get_theme_color('text_secondary')}; background: transparent;"
+        )
+        self.value_label.setStyleSheet(
+            f"font-size: {FontSize.STAT}px; font-weight: 700; color: {get_theme_color('text_primary')}; font-family: {FONT_FAMILY}; background: transparent;"
+        )
+        if self._unit_label:
+            self._unit_label.setStyleSheet(f"color: {get_theme_color('text_secondary')}; font-weight: 500; background: transparent;")
 
     def set_value(self, value: str):
         if self.value_label.text() != value:
@@ -181,6 +272,7 @@ class StatusPill(QWidget):
     def __init__(self, name: str, parent=None):
         super().__init__(parent)
         self._name = name
+        self._connected = False
         layout = QHBoxLayout(self)
         layout.setContentsMargins(10, 5, 10, 5)
         layout.setSpacing(8)
@@ -194,7 +286,11 @@ class StatusPill(QWidget):
         
         self.set_connected(False)
 
+    def _apply_theme(self):
+        self.set_connected(self._connected)
+
     def set_connected(self, connected: bool):
+        self._connected = connected
         color = get_theme_color("success") if connected else get_theme_color("danger")
         status_text = "online" if connected else "offline"
         
@@ -224,42 +320,46 @@ class VideoFeed(CardWidget):
         
         self.preview = QLabel(self)
         self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview.setStyleSheet(
-            f"background: {get_theme_color('bg_panel')}; "
-            f"color: {get_theme_color('text_secondary')}; "
-            f"border-radius: 8px;"
-        )
         self.preview.setText("Waiting for camera feed...")
         layout.addWidget(self.preview, 1)
         
         # Footer
-        footer = QWidget(self)
-        footer.setStyleSheet(
-            f"background: {get_theme_color('bg_panel')}; "
-            f"border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;"
-        )
-        footer.setFixedHeight(40)
-        footer_layout = QHBoxLayout(footer)
+        self._footer = QWidget(self)
+        self._footer.setFixedHeight(40)
+        footer_layout = QHBoxLayout(self._footer)
         footer_layout.setContentsMargins(16, 0, 16, 0)
         
         # Live indicator
         live_indicator = QHBoxLayout()
         live_indicator.setSpacing(6)
-        self.live_dot = QLabel(footer)
+        self.live_dot = QLabel(self._footer)
         self.live_dot.setFixedSize(8, 8)
-        self.live_dot.setStyleSheet("background: #FF4444; border-radius: 4px;")
         live_indicator.addWidget(self.live_dot)
-        live_label = StrongBodyLabel("LIVE", footer)
-        live_label.setStyleSheet(f"color: #FF4444; font-size: {FontSize.BODY}px;")
-        live_indicator.addWidget(live_label)
+        self._live_label = StrongBodyLabel("LIVE", self._footer)
+        live_indicator.addWidget(self._live_label)
         live_indicator.addStretch()
         footer_layout.addLayout(live_indicator)
         
-        self.count = StrongBodyLabel("Count: 0", footer)
-        self.count.setStyleSheet(f"color: {get_theme_color('text_primary')}; font-size: {FontSize.BODY}px;")
+        self.count = StrongBodyLabel("Count: 0", self._footer)
         footer_layout.addWidget(self.count)
         
-        layout.addWidget(footer)
+        layout.addWidget(self._footer)
+
+        self._apply_theme()
+
+    def _apply_theme(self):
+        self.preview.setStyleSheet(
+            f"background: {get_theme_color('bg_panel')}; "
+            f"color: {get_theme_color('text_secondary')}; "
+            f"border-radius: 8px;"
+        )
+        self._footer.setStyleSheet(
+            f"background: {get_theme_color('bg_panel')}; "
+            f"border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;"
+        )
+        self.live_dot.setStyleSheet("background: #FF4444; border-radius: 4px;")
+        self._live_label.setStyleSheet(f"color: #FF4444; font-size: {FontSize.BODY}px; background: transparent;")
+        self.count.setStyleSheet(f"color: {get_theme_color('text_primary')}; font-size: {FontSize.BODY}px; background: transparent;")
 
     def set_frame(self, image: QImage):
         if image.isNull():
@@ -300,6 +400,7 @@ class ConnectionIndicator(QWidget):
     def __init__(self, name: str, parent=None):
         super().__init__(parent)
         self._name = name
+        self._connected = False
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
@@ -309,15 +410,19 @@ class ConnectionIndicator(QWidget):
         layout.addWidget(self.dot)
         
         self.label = CaptionLabel(name, self)
-        self.label.setStyleSheet(f"color: {get_theme_color('text_primary')}; font-weight: 500; font-family: {FONT_FAMILY};")
         layout.addWidget(self.label)
         layout.addStretch()
         
         self.set_status(False)
 
+    def _apply_theme(self):
+        self.set_status(self._connected)
+
     def set_status(self, connected: bool):
+        self._connected = connected
         color = get_theme_color("success") if connected else get_theme_color("danger")
         self.dot.setStyleSheet(f"background: {color}; border-radius: 4px;")
+        self.label.setStyleSheet(f"color: {get_theme_color('text_primary')}; font-weight: 500; font-family: {FONT_FAMILY}; background: transparent;")
 
 
 class MiniStat(QWidget):
@@ -327,16 +432,20 @@ class MiniStat(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
         
-        self.label = CaptionLabel(label, self)
-        self.label.setStyleSheet(f"color: {get_theme_color('text_secondary')};")
-        layout.addWidget(self.label)
+        self._label = CaptionLabel(label, self)
+        layout.addWidget(self._label)
         
         self.value_label = StrongBodyLabel(value, self)
-        self.value_label.setStyleSheet(
-            f"color: {get_theme_color('text_primary')}; font-family: {FONT_FAMILY};"
-        )
         layout.addWidget(self.value_label)
         layout.addStretch()
+
+        self._apply_theme()
+
+    def _apply_theme(self):
+        self._label.setStyleSheet(f"color: {get_theme_color('text_secondary')}; background: transparent;")
+        self.value_label.setStyleSheet(
+            f"color: {get_theme_color('text_primary')}; font-family: {FONT_FAMILY}; background: transparent;"
+        )
 
     def set_value(self, value: str):
         self.value_label.setText(value)
@@ -367,6 +476,39 @@ class AccordionSection(QWidget):
         self.header = QFrame(self)
         self.header.setCursor(Qt.CursorShape.PointingHandCursor)
         self.header.setFixedHeight(44)
+        header_layout = QHBoxLayout(self.header)
+        header_layout.setContentsMargins(16, 0, 16, 0)
+        header_layout.setSpacing(12)
+        
+        self.arrow_label = QLabel("\u25b8", self.header)
+        self.arrow_label.setFixedWidth(16)
+        header_layout.addWidget(self.arrow_label)
+        
+        self._title_label = StrongBodyLabel(self._title, self.header)
+        header_layout.addWidget(self._title_label)
+        header_layout.addStretch()
+        
+        # Optional badge
+        self.badge = QLabel("", self.header)
+        self.badge.hide()
+        header_layout.addWidget(self.badge)
+        
+        layout.addWidget(self.header)
+        
+        # Content area
+        self.content_widget = QWidget(self)
+        self.content_layout = QVBoxLayout(self.content_widget)
+        self.content_layout.setContentsMargins(16, 12, 16, 16)
+        self.content_layout.setSpacing(12)
+        
+        layout.addWidget(self.content_widget)
+        
+        # Connect header click
+        self.header.mousePressEvent = self._on_header_click
+
+        self._apply_theme()
+
+    def _apply_theme(self):
         self.header.setStyleSheet(f"""
             QFrame {{
                 background: {get_theme_color('bg_surface')};
@@ -377,22 +519,8 @@ class AccordionSection(QWidget):
                 background: {get_theme_color('bg_panel_hover')};
             }}
         """)
-        header_layout = QHBoxLayout(self.header)
-        header_layout.setContentsMargins(16, 0, 16, 0)
-        header_layout.setSpacing(12)
-        
-        self.arrow_label = QLabel("▸", self.header)
-        self.arrow_label.setFixedWidth(16)
-        self.arrow_label.setStyleSheet(f"color: {get_theme_color('text_secondary')}; font-size: {FontSize.BODY}px;")
-        header_layout.addWidget(self.arrow_label)
-        
-        title_label = StrongBodyLabel(self._title, self.header)
-        title_label.setStyleSheet(f"color: {get_theme_color('text_primary')}; font-size: {FontSize.BODY}px;")
-        header_layout.addWidget(title_label)
-        header_layout.addStretch()
-        
-        # Optional badge
-        self.badge = QLabel("", self.header)
+        self.arrow_label.setStyleSheet(f"color: {get_theme_color('text_secondary')}; font-size: {FontSize.BODY}px; background: transparent;")
+        self._title_label.setStyleSheet(f"color: {get_theme_color('text_primary')}; font-size: {FontSize.BODY}px; background: transparent;")
         self.badge.setStyleSheet(f"""
             color: {get_theme_color('text_muted')};
             font-size: {FontSize.CAPTION}px;
@@ -401,13 +529,6 @@ class AccordionSection(QWidget):
             border-radius: 10px;
             font-family: {FONT_FAMILY};
         """)
-        self.badge.hide()
-        header_layout.addWidget(self.badge)
-        
-        layout.addWidget(self.header)
-        
-        # Content area
-        self.content_widget = QWidget(self)
         self.content_widget.setStyleSheet(f"""
             QWidget {{
                 background: {get_theme_color('bg_panel')};
@@ -416,14 +537,6 @@ class AccordionSection(QWidget):
                 border-radius: 0 0 6px 6px;
             }}
         """)
-        self.content_layout = QVBoxLayout(self.content_widget)
-        self.content_layout.setContentsMargins(16, 12, 16, 16)
-        self.content_layout.setSpacing(12)
-        
-        layout.addWidget(self.content_widget)
-        
-        # Connect header click
-        self.header.mousePressEvent = self._on_header_click
         
     def _on_header_click(self, event):
         self.set_expanded(not self._expanded)

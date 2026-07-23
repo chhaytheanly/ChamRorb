@@ -32,36 +32,37 @@ from application.ui.components import (
 )
 
 
-def _section_label(text: str, parent=None) -> QLabel:
+def _section_label(text: str, parent=None, store=None) -> QLabel:
     lbl = QLabel(text, parent)
-    lbl.setStyleSheet(
-        f"color: {get_theme_color('text_accent')}; font-size: {FontSize.CAPTION}px; font-weight: 700; "
-        f"letter-spacing: 1px; text-transform: uppercase; padding-bottom: 4px;"
-    )
+    if store is not None:
+        store.append(("section", lbl))
     return lbl
 
 
-def _separator(parent=None) -> QFrame:
+def _separator(parent=None, store=None) -> QFrame:
     sep = QFrame(parent)
     sep.setFrameShape(QFrame.Shape.NoFrame)
     sep.setFixedHeight(1)
-    sep.setStyleSheet(f"background: {get_theme_color('border_subtle')};")
+    if store is not None:
+        store.append(("separator", sep))
     return sep
 
 
-def _field_row(label_text: str, widget: QWidget, description: str = "", parent=None) -> QVBoxLayout:
+def _field_row(label_text: str, widget: QWidget, description: str = "", parent=None, store=None) -> QVBoxLayout:
     """Flat field row: label above input."""
     outer = QVBoxLayout()
     outer.setContentsMargins(0, 0, 0, 0)
     outer.setSpacing(Spacing.TIGHT)
 
     lbl = CaptionLabel(label_text, parent)
-    lbl.setStyleSheet(f"color: {get_theme_color('text_secondary')}; font-weight: 600;")
+    if store is not None:
+        store.append(("field_label", lbl))
     outer.addWidget(lbl)
 
     if description:
         desc = BodyLabel(description, parent)
-        desc.setStyleSheet(f"color: {get_theme_color('text_muted')}; font-size: {FontSize.CAPTION}px;")
+        if store is not None:
+            store.append(("field_desc", desc))
         desc.setWordWrap(True)
         outer.addWidget(desc)
 
@@ -75,8 +76,11 @@ class SettingsPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._qsettings = QSettings("PyFarm", "JetsonCounter")
+        self._theme_labels = []
+        self._theme_separators = []
         self._build_ui()
         self._load_settings()
+        self._apply_theme()
 
     def _build_ui(self):
         root = QVBoxLayout(self)
@@ -115,13 +119,13 @@ class SettingsPage(QWidget):
         conn_layout.setContentsMargins(18, 14, 18, 14)
         conn_layout.setSpacing(Spacing.FIELD)
 
-        conn_layout.addWidget(_section_label("CONNECTION"))
+        conn_layout.addWidget(_section_label("CONNECTION", store=self._theme_labels))
 
         self.api_url_input = LineEdit(conn_card)
         self.api_url_input.setText("http://localhost:3000")
         self.api_url_input.setPlaceholderText("http://localhost:3000")
         self.api_url_input.setFixedHeight(36)
-        conn_layout.addLayout(_field_row("API URL", self.api_url_input, parent=conn_card))
+        conn_layout.addLayout(_field_row("API URL", self.api_url_input, parent=conn_card, store=self._theme_labels))
 
         row_redis = QHBoxLayout()
         row_redis.setSpacing(12)
@@ -136,9 +140,9 @@ class SettingsPage(QWidget):
         self.redis_port_input.setValue(6379)
         self.redis_port_input.setFixedHeight(36)
 
-        host_field = _field_row("Redis Host", self.redis_host_input, parent=conn_card)
+        host_field = _field_row("Redis Host", self.redis_host_input, parent=conn_card, store=self._theme_labels)
         row_redis.addLayout(host_field)
-        port_field = _field_row("Redis Port", self.redis_port_input, parent=conn_card)
+        port_field = _field_row("Redis Port", self.redis_port_input, parent=conn_card, store=self._theme_labels)
         row_redis.addLayout(port_field)
         conn_layout.addLayout(row_redis)
 
@@ -146,7 +150,7 @@ class SettingsPage(QWidget):
         self.poll_interval_input.setRange(1000, 30000)
         self.poll_interval_input.setValue(5000)
         self.poll_interval_input.setFixedHeight(36)
-        conn_layout.addLayout(_field_row("Poll interval (ms)", self.poll_interval_input, parent=conn_card))
+        conn_layout.addLayout(_field_row("Poll interval (ms)", self.poll_interval_input, parent=conn_card, store=self._theme_labels))
 
         status_row = QHBoxLayout()
         status_row.setSpacing(16)
@@ -178,20 +182,20 @@ class SettingsPage(QWidget):
         appear_layout.setContentsMargins(18, 14, 18, 14)
         appear_layout.setSpacing(Spacing.FIELD)
 
-        appear_layout.addWidget(_section_label("APPEARANCE"))
+        appear_layout.addWidget(_section_label("APPEARANCE", store=self._theme_labels))
 
         self.theme_combo = ComboBox(appear_card)
         self.theme_combo.addItems(["Light", "Dark", "System"])
         self.theme_combo.setFixedHeight(36)
         self.theme_combo.currentTextChanged.connect(self._on_theme_changed)
-        appear_layout.addLayout(_field_row("Theme", self.theme_combo, parent=appear_card))
+        appear_layout.addLayout(_field_row("Theme", self.theme_combo, parent=appear_card, store=self._theme_labels))
 
         self.accent_input = LineEdit(appear_card)
         self.accent_input.setText("#2563EB")
         self.accent_input.setPlaceholderText("#2563EB")
         self.accent_input.setFixedHeight(36)
         self.accent_input.textChanged.connect(self._on_accent_changed)
-        appear_layout.addLayout(_field_row("Accent color", self.accent_input, "Hex color code.", parent=appear_card))
+        appear_layout.addLayout(_field_row("Accent color", self.accent_input, "Hex color code.", parent=appear_card, store=self._theme_labels))
 
         body.addWidget(appear_card)
 
@@ -201,12 +205,12 @@ class SettingsPage(QWidget):
         sync_layout.setContentsMargins(18, 14, 18, 14)
         sync_layout.setSpacing(Spacing.FIELD)
 
-        sync_layout.addWidget(_section_label("ENGINE SYNC"))
+        sync_layout.addWidget(_section_label("ENGINE SYNC", store=self._theme_labels))
 
         sync_desc = BodyLabel(
             "Pull engine configuration from the Express.js API and apply locally.", sync_card
         )
-        sync_desc.setStyleSheet(f"color: {get_theme_color('text_secondary')};")
+        self._theme_labels.append(("text_secondary", sync_desc))
         sync_layout.addWidget(sync_desc)
 
         sync_btn_row = QHBoxLayout()
@@ -231,16 +235,16 @@ class SettingsPage(QWidget):
         about_layout.setContentsMargins(18, 14, 18, 14)
         about_layout.setSpacing(Spacing.FIELD)
 
-        about_layout.addWidget(_section_label("ABOUT"))
+        about_layout.addWidget(_section_label("ABOUT", store=self._theme_labels))
 
         version_lbl = BodyLabel("PyFarm Jetson Fastener Counter v1.0", about_card)
-        version_lbl.setStyleSheet(f"color: {get_theme_color('text_secondary')};")
+        self._theme_labels.append(("text_secondary", version_lbl))
         about_layout.addWidget(version_lbl)
 
         desc_lbl = CaptionLabel(
             "Desktop application powered by PyQt6 + qfluentwidgets.", about_card
         )
-        desc_lbl.setStyleSheet(f"color: {get_theme_color('text_muted')};")
+        self._theme_labels.append(("text_muted", desc_lbl))
         about_layout.addWidget(desc_lbl)
 
         body.addWidget(about_card)
@@ -248,6 +252,35 @@ class SettingsPage(QWidget):
         body.addStretch()
         scroll.setWidget(scroll_content)
         root.addWidget(scroll, 1)
+
+        self.redis_port_input.setStyleSheet(
+            f"SpinBox {{ background: {get_theme_color('bg_input')}; color: {get_theme_color('text_primary')}; "
+            f"border: 1px solid {get_theme_color('border_subtle')}; border-radius: 4px; padding: 0 8px; "
+            f"font-family: {FONT_FAMILY}; font-size: {FontSize.BODY}px; }}"
+        )
+        self.poll_interval_input.setStyleSheet(
+            f"SpinBox {{ background: {get_theme_color('bg_input')}; color: {get_theme_color('text_primary')}; "
+            f"border: 1px solid {get_theme_color('border_subtle')}; border-radius: 4px; padding: 0 8px; "
+            f"font-family: {FONT_FAMILY}; font-size: {FontSize.BODY}px; }}"
+        )
+
+    def _apply_theme(self):
+        for kind, widget in self._theme_labels:
+            if kind == "section":
+                widget.setStyleSheet(
+                    f"color: {get_theme_color('text_accent')}; font-size: {FontSize.CAPTION}px; font-weight: 700; "
+                    f"letter-spacing: 1px; text-transform: uppercase; padding-bottom: 4px; background: transparent;"
+                )
+            elif kind == "separator":
+                widget.setStyleSheet(f"background: {get_theme_color('border_subtle')};")
+            elif kind == "field_label":
+                widget.setStyleSheet(f"color: {get_theme_color('text_secondary')}; font-weight: 600; background: transparent;")
+            elif kind == "field_desc":
+                widget.setStyleSheet(f"color: {get_theme_color('text_muted')}; font-size: {FontSize.CAPTION}px; background: transparent;")
+            elif kind == "text_secondary":
+                widget.setStyleSheet(f"color: {get_theme_color('text_secondary')}; background: transparent;")
+            elif kind == "text_muted":
+                widget.setStyleSheet(f"color: {get_theme_color('text_muted')}; background: transparent;")
 
         self.redis_port_input.setStyleSheet(
             f"SpinBox {{ background: {get_theme_color('bg_input')}; color: {get_theme_color('text_primary')}; "
