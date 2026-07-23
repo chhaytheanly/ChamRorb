@@ -1,6 +1,7 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QHBoxLayout,
+    QLabel,
     QVBoxLayout,
     QWidget,
     QScrollArea,
@@ -21,12 +22,14 @@ class DynamicConfigPage(QWidget):
         title: str,
         description: str,
         config_manager: ConfigManager,
+        show_header: bool = True,
         parent=None,
     ):
         super().__init__(parent)
         self._config_manager = config_manager
         self._title = title
         self._description = description
+        self._show_header = show_header
         self._collect_values = None
         self._build()
 
@@ -35,35 +38,43 @@ class DynamicConfigPage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
-        header = PageHeader(self._title, self._description)
-        layout.addWidget(header)
+        if self._show_header:
+            header = PageHeader(self._title, self._description)
+            layout.addWidget(header)
 
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        scroll.setStyleSheet("""
-            QScrollArea { 
-                border: none; 
-                background: transparent; 
-            }
-            QScrollArea > QWidget > QWidget {
-                background: transparent;
-            }
-        """)
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QFrame.Shape.NoFrame)
+            scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            scroll.setStyleSheet("""
+                QScrollArea { 
+                    border: none; 
+                    background: transparent; 
+                }
+                QScrollArea > QWidget > QWidget {
+                    background: transparent;
+                }
+            """)
+            scroll.viewport().setStyleSheet("background: transparent;")
 
-        scroll.viewport().setStyleSheet("background: transparent;")
+            self._form_container = QWidget()
+            self._form_container.setStyleSheet("background: transparent;")
+            
+            self._form_layout = QVBoxLayout(self._form_container)
+            self._form_layout.setContentsMargins(16, 8, 16, 16)
+            self._form_layout.setSpacing(16)
 
-        self._form_container = QWidget()
-        self._form_container.setStyleSheet("background: transparent;")
-        
-        self._form_layout = QVBoxLayout(self._form_container)
+            scroll.setWidget(self._form_container)
+            layout.addWidget(scroll, 1)
+        else:
+            self._form_container = QWidget()
+            self._form_container.setStyleSheet("background: transparent;")
+            
+            self._form_layout = QVBoxLayout(self._form_container)
+            self._form_layout.setContentsMargins(0, 4, 0, 4)
+            self._form_layout.setSpacing(12)
 
-        self._form_layout.setContentsMargins(16, 8, 16, 16)
-        self._form_layout.setSpacing(16)
-
-        scroll.setWidget(self._form_container)
-        layout.addWidget(scroll, 1)
+            layout.addWidget(self._form_container, 1)
 
         btn_separator = QFrame()
         btn_separator.setFrameShape(QFrame.Shape.HLine)  

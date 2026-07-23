@@ -32,6 +32,7 @@ from application.ui.pages.live_page import LiveCountPage
 from application.ui.pages.settings_page import SettingsPage
 from application.ui.pages.tuning_page import TuningPage
 from application.controllers import ApplicationController
+from application.ui.components import FontSize, Spacing
 from application.workers.session_thread import SessionListThread
 
 
@@ -52,7 +53,7 @@ class StartSessionDialog(QDialog):
         layout.setSpacing(16)
 
         title = QLabel("Create a new counting session")
-        title.setStyleSheet("font-size: 18px; font-weight: 700;")
+        title.setStyleSheet(f"font-size: {FontSize.TITLE}px; font-weight: 700;")
         layout.addWidget(title)
 
         form = QFormLayout()
@@ -233,9 +234,11 @@ class MainWindow(MSFluentWindow):
 
     def _on_ws_connected(self, connected: bool):
         self.dashboard_page.set_ws_status(connected)
+        self.settings_page.ws_indicator.set_status(connected)
 
     def _on_redis_connected(self, connected: bool):
         self.dashboard_page.redis_status.set_connected(connected)
+        self.settings_page.redis_indicator.set_status(connected)
 
     def _on_realtime_event(self, data: dict):
         event_type = data.get("type", "")

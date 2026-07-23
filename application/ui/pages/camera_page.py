@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import QVBoxLayout, QWidget
 from application.ui.config_editor.config_manager import ConfigManager
 from application.ui.config_editor.dynamic_form import DynamicConfigPage
 from configs.schema import CameraConfig
+from application.ui.components import Spacing
 
 
 class CameraPage(QWidget):
@@ -15,7 +16,7 @@ class CameraPage(QWidget):
 
     def _build(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setContentsMargins(Spacing.PAGE, Spacing.PAGE, Spacing.PAGE, Spacing.PAGE)
 
         cm = ConfigManager("configs/camera.yaml", CameraConfig)
         cm.config_saved.connect(lambda p: self.config_saved.emit(p))

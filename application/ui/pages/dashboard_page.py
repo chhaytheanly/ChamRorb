@@ -7,8 +7,10 @@ from qfluentwidgets import CardWidget, PrimaryPushButton, PushButton, StrongBody
 
 from application.ui.components import (
     ConnectionIndicator,
+    FontSize,
     MiniStat,
     PageHeader,
+    Spacing,
     StatCard,
     StatusPill,
     VideoFeed,
@@ -27,7 +29,7 @@ class DashboardPage(QWidget):
 
     def _build_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setContentsMargins(Spacing.PAGE, Spacing.PAGE, Spacing.PAGE, Spacing.PAGE)
         layout.setSpacing(20)
 
         layout.addWidget(
@@ -65,7 +67,7 @@ class DashboardPage(QWidget):
         sl.addWidget(StrongBodyLabel("Active session", self.session))
         self.session_name = QLabel("No active session", self.session)
         self.session_name.setStyleSheet(
-            f"font-size: 16px; font-weight: 600; color: {get_theme_color('text_primary')};"
+            f"font-size: {FontSize.SUBTITLE}px; font-weight: 600; color: {get_theme_color('text_primary')};"
         )
         self.session_id = QLabel("Start a session to begin recording.", self.session)
         self.session_id.setStyleSheet(f"color: {get_theme_color('text_secondary')};")

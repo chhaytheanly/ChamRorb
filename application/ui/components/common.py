@@ -14,6 +14,24 @@ from qfluentwidgets import (
     FluentIcon,
 )
 
+FONT_FAMILY = "'JetBrains Mono', 'Fira Code', monospace"
+FONT_FAMILY_CSS = '"JetBrains Mono", "Fira Code", "Consolas", "Monospace"'
+
+
+class FontSize:
+    CAPTION = 11
+    BODY = 13
+    SUBTITLE = 16
+    TITLE = 18
+    STAT = 26
+
+
+class Spacing:
+    PAGE = 24
+    SECTION = 16
+    FIELD = 8
+    TIGHT = 4
+
 
 def hex_to_rgba(hex_color: str, alpha: float) -> str:
     """Converts a hex color string to an rgba() string for stylesheets."""
@@ -141,7 +159,7 @@ class StatCard(CardWidget):
         row.setSpacing(6)
         self.value_label = SubtitleLabel(value, self)
         self.value_label.setStyleSheet(
-            f"font-size: 26px; font-weight: 700; color: {get_theme_color('text_primary')}; font-family: 'JetBrains Mono', 'Fira Code', monospace;"
+            f"font-size: {FontSize.STAT}px; font-weight: 700; color: {get_theme_color('text_primary')}; font-family: {FONT_FAMILY};"
         )
         row.addWidget(self.value_label)
         
@@ -182,7 +200,7 @@ class StatusPill(QWidget):
         
         self.dot.setStyleSheet(f"background: {color}; border-radius: 4px;")
         self.label.setText(f"{self._name} {status_text}")
-        self.label.setStyleSheet(f"color: {color}; font-weight: 500; font-family: 'JetBrains Mono', monospace;")
+        self.label.setStyleSheet(f"color: {color}; font-weight: 500; font-family: {FONT_FAMILY};")
         
         bg_alpha = 0.15 if not isDarkTheme() else 0.2
         border_alpha = 0.4
@@ -232,13 +250,13 @@ class VideoFeed(CardWidget):
         self.live_dot.setStyleSheet("background: #FF4444; border-radius: 4px;")
         live_indicator.addWidget(self.live_dot)
         live_label = StrongBodyLabel("LIVE", footer)
-        live_label.setStyleSheet("color: #FF4444; font-size: 13px;")
+        live_label.setStyleSheet(f"color: #FF4444; font-size: {FontSize.BODY}px;")
         live_indicator.addWidget(live_label)
         live_indicator.addStretch()
         footer_layout.addLayout(live_indicator)
         
         self.count = StrongBodyLabel("Count: 0", footer)
-        self.count.setStyleSheet(f"color: {get_theme_color('text_primary')}; font-size: 13px;")
+        self.count.setStyleSheet(f"color: {get_theme_color('text_primary')}; font-size: {FontSize.BODY}px;")
         footer_layout.addWidget(self.count)
         
         layout.addWidget(footer)
@@ -291,7 +309,7 @@ class ConnectionIndicator(QWidget):
         layout.addWidget(self.dot)
         
         self.label = CaptionLabel(name, self)
-        self.label.setStyleSheet(f"color: {get_theme_color('text_primary')}; font-weight: 500; font-family: 'JetBrains Mono', monospace;")
+        self.label.setStyleSheet(f"color: {get_theme_color('text_primary')}; font-weight: 500; font-family: {FONT_FAMILY};")
         layout.addWidget(self.label)
         layout.addStretch()
         
@@ -315,7 +333,7 @@ class MiniStat(QWidget):
         
         self.value_label = StrongBodyLabel(value, self)
         self.value_label.setStyleSheet(
-            f"color: {get_theme_color('text_primary')}; font-family: 'JetBrains Mono', monospace;"
+            f"color: {get_theme_color('text_primary')}; font-family: {FONT_FAMILY};"
         )
         layout.addWidget(self.value_label)
         layout.addStretch()
@@ -365,11 +383,11 @@ class AccordionSection(QWidget):
         
         self.arrow_label = QLabel("▸", self.header)
         self.arrow_label.setFixedWidth(16)
-        self.arrow_label.setStyleSheet(f"color: {get_theme_color('text_secondary')}; font-size: 14px;")
+        self.arrow_label.setStyleSheet(f"color: {get_theme_color('text_secondary')}; font-size: {FontSize.BODY}px;")
         header_layout.addWidget(self.arrow_label)
         
         title_label = StrongBodyLabel(self._title, self.header)
-        title_label.setStyleSheet(f"color: {get_theme_color('text_primary')}; font-size: 14px;")
+        title_label.setStyleSheet(f"color: {get_theme_color('text_primary')}; font-size: {FontSize.BODY}px;")
         header_layout.addWidget(title_label)
         header_layout.addStretch()
         
@@ -377,11 +395,11 @@ class AccordionSection(QWidget):
         self.badge = QLabel("", self.header)
         self.badge.setStyleSheet(f"""
             color: {get_theme_color('text_muted')};
-            font-size: 11px;
+            font-size: {FontSize.CAPTION}px;
             padding: 2px 8px;
             background: {get_theme_color('bg_input')};
             border-radius: 10px;
-            font-family: 'JetBrains Mono', monospace;
+            font-family: {FONT_FAMILY};
         """)
         self.badge.hide()
         header_layout.addWidget(self.badge)

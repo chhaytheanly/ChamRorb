@@ -2,7 +2,7 @@ from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QVBoxLayout, QWidget
 from qfluentwidgets import CardWidget, StrongBodyLabel
 
-from application.ui.components import PageHeader, StatCard, VideoFeed
+from application.ui.components import PageHeader, Spacing, StatCard, VideoFeed
 
 
 class LiveCountPage(QWidget):
@@ -12,7 +12,7 @@ class LiveCountPage(QWidget):
 
     def _build_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setContentsMargins(Spacing.PAGE, Spacing.PAGE, Spacing.PAGE, Spacing.PAGE)
         layout.setSpacing(20)
 
         layout.addWidget(
