@@ -14,8 +14,8 @@ from qfluentwidgets import (
     FluentIcon,
 )
 
-FONT_FAMILY = "'JetBrains Mono', 'Fira Code', monospace"
-FONT_FAMILY_CSS = '"JetBrains Mono", "Fira Code", "Consolas", "Monospace"'
+FONT_FAMILY = "'Google Sans Flex', 'Preahvihear', 'JetBrains Mono', 'Fira Code', sans-serif"
+FONT_FAMILY_CSS = '"Google Sans Flex", "Preahvihear", "JetBrains Mono", "Fira Code", "Consolas", "Monospace", "sans-serif"'
 
 
 class FontSize:

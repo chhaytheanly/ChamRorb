@@ -106,7 +106,7 @@ class MainWindow(MSFluentWindow):
         parent=None,
     ):
         super().__init__(parent)
-        self.setWindowTitle("Jetson Fastener Counter - PyFarm")
+        self.setWindowTitle("ចាំរាប់ - Cham Rorb")
         self.setMinimumSize(1100, 780)
 
         self._source = source
@@ -148,8 +148,8 @@ class MainWindow(MSFluentWindow):
         self.addSubInterface(self.dashboard_page, FIF.HOME, "Dashboard")
         self.addSubInterface(self.live_page, FIF.PLAY, "Live Count")
         self.addSubInterface(self.history_page, FIF.HISTORY, "History")
-        self.addSubInterface(self.tuning_page, FIF.SETTING, "Engine Tuning")
-        self.addSubInterface(self.camera_page, FIF.VIDEO, "Camera Setup")
+        self.addSubInterface(self.tuning_page, FIF.SETTING, "Tuning")
+        self.addSubInterface(self.camera_page, FIF.VIDEO, "Camera")
         self.addSubInterface(self.settings_page, FIF.SETTING, "Settings")
 
         self.navigationInterface.addItem(
