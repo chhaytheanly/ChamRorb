@@ -1,6 +1,6 @@
 from ultralytics import YOLO
 from .base import BaseEngine
-
+import torch
 
 class UltralyticsEngine(BaseEngine):
 
@@ -9,9 +9,10 @@ class UltralyticsEngine(BaseEngine):
         self.conf = kwargs.get("confidence", 0.6)
         self.iou = kwargs.get("iou_threshold", 0.45)
         self.img_size = kwargs.get("img_size", 0)
+        self.device = kwargs.get("device", "0" if torch.cuda.is_available() else "cpu")
 
     def infer(self, frame):
-        kwargs = dict(conf=self.conf, iou=self.iou, verbose=False)
+        kwargs = dict(conf=self.conf, iou=self.iou, verbose=False, device=self.device)
         if self.img_size > 0:
             kwargs["imgsz"] = self.img_size
         r = self.model.predict(frame, **kwargs)[0]

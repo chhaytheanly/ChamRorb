@@ -41,6 +41,12 @@ class Detector:
         if "infer_every" in patch:
             self.infer_every = int(patch["infer_every"])
 
+        if "device" in patch:
+            self.engine.device = patch["device"]
+
+        if "task" in patch:
+            self.post.task = patch["task"]
+
         if "confidence" in patch:
             self.engine.set_conf(patch["confidence"])
         if "iou_threshold" in patch:

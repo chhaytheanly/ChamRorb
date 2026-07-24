@@ -7,14 +7,15 @@ requires-python = ">=3.12"
 dependencies = [
     "PyQt6-Fluent-Widgets>=1.7.0",
     "PyQt6>=6.7.0",
-    "mkdocs>=1.6.1",
     "numpy>=2.5.0",
+    "onnx>=1.22.0",
+    "onnxruntime-gpu>=1.27.0",
     "opencv-python>=4.10.0",
     "pydantic>=2.13.4",
     "pyrealsense2>=2.58.2.10647",
     "pyyaml>=6.0.3",
     "redis>=8.0.1",
-    "supervision>=0.29.1",
+    "supervision",
     "trackers>=2.5.0",
-    "ultralytics>=8.4.79",
+    "ultralytics>=8.4.104",
 ]
