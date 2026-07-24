@@ -44,7 +44,7 @@ export default function LoginPage() {
           className="h-14 w-14 rounded-xl object-cover shadow-sm"
         />
         <span className="text-lg font-semibold tracking-tight text-foreground">
-          PyFarm Control
+          Cham Rorb - ចាំរាប់
         </span>
       </div>
 
@@ -62,7 +62,7 @@ export default function LoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@aifarm.io"
+                placeholder="youremail@gmail.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
@@ -112,7 +112,7 @@ export default function LoginPage() {
       </Card>
 
       <p className="mt-6 text-xs text-muted-foreground">
-        &copy; {new Date().getFullYear()} PyFarm. All rights reserved.
+        &copy; {new Date().getFullYear()} Cham Rorb - ចាំរាប់. All rights reserved.
       </p>
     </div>
   )

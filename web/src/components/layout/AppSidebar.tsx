@@ -44,11 +44,11 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-14 flex items-center border-b px-4 font-semibold tracking-tight">
         <div className="flex items-center gap-2 overflow-hidden translate-y-1">
-          <div className="h-7 w-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
-            <img src="/aifarm_logo.jpg" alt="PyFarm Control" className="h-full w-full object-contain" />
+          <div className="h-8 w-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
+            <img src="/aifarm_logo.jpg" alt="Cham Rorb" className="h-full w-full object-contain" />
           </div>
           <span className="truncate group-data-[collapsible=icon]:hidden">
-            PyFarm Control
+            Cham Rorb - ចាំរាប់
           </span>
         </div>
       </SidebarHeader>

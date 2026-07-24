@@ -237,7 +237,7 @@ class SettingsPage(QWidget):
 
         about_layout.addWidget(_section_label("ABOUT", store=self._theme_labels))
 
-        version_lbl = BodyLabel("PyFarm Jetson Fastener Counter v1.0", about_card)
+        version_lbl = BodyLabel("Cham Rorb - ចាំរាប់ v0.1.0", about_card)
         self._theme_labels.append(("text_secondary", version_lbl))
         about_layout.addWidget(version_lbl)
 

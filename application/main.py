@@ -1,9 +1,11 @@
 import argparse
 import sys
 
-from PyQt6.QtCore import QCoreApplication, Qt
-from PyQt6.QtGui import QFont
+from PyQt6.QtCore import QChar, QCoreApplication, Qt
+from PyQt6.QtGui import QFontDatabase
 from PyQt6.QtWidgets import QApplication
+
+from qfluentwidgets.common import setFontFamilies
 
 from application.ui.main_window import MainWindow
 from application.ui.components import apply_global_stylesheet
@@ -33,11 +35,14 @@ def main():
             QCoreApplication.setAttribute(attribute)
 
     app = QApplication(sys.argv)
-    app.setApplicationName("Jetson Fastener Counter")
+    app.setApplicationName("Cham Rorb - ចាំរាប់")
 
-    mono_font = QFont("JetBrains Mono", 10)
-    mono_font.setStyleHint(QFont.StyleHint.Monospace)
-    app.setFont(mono_font)
+    QFontDatabase.addApplicationFont("application/fonts/GoogleSansFlex-VariableFont.ttf")
+    QFontDatabase.addApplicationFont("application/fonts/Preahvihear-Regular.ttf")
+
+    QFontDatabase.addApplicationFallbackFontFamily(QChar.Script.Script_Khmer, "Preahvihear")
+
+    setFontFamilies(["Google Sans Flex", "Preahvihear", "Segoe UI", "Microsoft YaHei", "PingFang SC"])
 
     apply_global_stylesheet(app)
 
