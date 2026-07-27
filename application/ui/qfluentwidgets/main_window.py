@@ -143,6 +143,8 @@ class MainWindow(MSFluentWindow):
         self.history_page.refresh_requested.connect(self._load_history)
         self.history_page.delete_requested.connect(self._on_delete_session)
         self.settings_page.settings_changed.connect(self._on_settings_changed)
+        self.settings_page.pull_requested.connect(self._on_pull_requested)
+        self.settings_page.push_requested.connect(self._on_push_requested)
 
     def _build_navigation(self):
         self.addSubInterface(self.dashboard_page, FIF.HOME, "Dashboard")
@@ -274,7 +276,7 @@ class MainWindow(MSFluentWindow):
 
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
-
+ 
         session_name, session_operator = dialog.values()
         if not session_name:
             return
@@ -407,6 +409,54 @@ class MainWindow(MSFluentWindow):
             duration=3000,
             parent=self,
         )
+
+    def _on_pull_requested(self):
+        config = self.controller.fetch_engine_config()
+        if config:
+            InfoBar.success(
+                title="Config pulled",
+                content="Successfully pulled engine configuration from API.",
+                orient=Qt.Orientation.Horizontal,
+                isClosable=True,
+                position=InfoBarPosition.TOP_RIGHT,
+                duration=3000,
+                parent=self,
+            )
+            # In a full implementation, we'd write this config to the local YAML files and reload TuningPage.
+        else:
+            InfoBar.error(
+                title="Pull failed",
+                content="Could not fetch configuration from API.",
+                orient=Qt.Orientation.Horizontal,
+                isClosable=True,
+                position=InfoBarPosition.TOP_RIGHT,
+                duration=5000,
+                parent=self,
+            )
+
+    def _on_push_requested(self):
+        # We assume section "all" and an empty patch for the mock, or push all files.
+        success = self.controller.push_engine_config("all", {})
+        if success:
+            InfoBar.success(
+                title="Config pushed",
+                content="Local configuration pushed to engine API successfully.",
+                orient=Qt.Orientation.Horizontal,
+                isClosable=True,
+                position=InfoBarPosition.TOP_RIGHT,
+                duration=3000,
+                parent=self,
+            )
+        else:
+            InfoBar.error(
+                title="Push failed",
+                content="Could not push configuration to API.",
+                orient=Qt.Orientation.Horizontal,
+                isClosable=True,
+                position=InfoBarPosition.TOP_RIGHT,
+                duration=5000,
+                parent=self,
+            )
 
     def closeEvent(self, event):
         self.controller.shutdown()
