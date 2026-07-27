@@ -15,5 +15,5 @@ subprocess.run([
     bash, "-i", "-c", "cd web && bun run dev",
     ";",
     "split-pane", "-V",
-    bash, "-i", "-c", "source .venv/Scripts/activate && uv run python main.py --source realsense"
+    bash, "-i", "-c", "source .venv/Scripts/activate && uv run python -m application.main --source realsense",
 ])
