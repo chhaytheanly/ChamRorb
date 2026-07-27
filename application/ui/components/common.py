@@ -339,13 +339,45 @@ class VideoFeed(CardWidget):
         live_indicator.addWidget(self._live_label)
         live_indicator.addStretch()
         footer_layout.addLayout(live_indicator)
+
+        from qfluentwidgets import ToolButton, FluentIcon
+        self.pause_btn = ToolButton(FluentIcon.PAUSE, self._footer)
+        self.pause_btn.setToolTip("Pause/Resume video feed")
+        self.pause_btn.setFixedSize(28, 28)
+        self.screenshot_btn = ToolButton(FluentIcon.CAMERA, self._footer)
+        self.screenshot_btn.setToolTip("Take screenshot")
+        self.screenshot_btn.setFixedSize(28, 28)
+        
+        footer_layout.addWidget(self.pause_btn)
+        footer_layout.addWidget(self.screenshot_btn)
+        footer_layout.addSpacing(16)
         
         self.count = StrongBodyLabel("Count: 0", self._footer)
         footer_layout.addWidget(self.count)
         
         layout.addWidget(self._footer)
 
+        self._is_paused = False
+        self.pause_btn.clicked.connect(self._toggle_pause)
+        self.screenshot_btn.clicked.connect(self._take_screenshot)
+
         self._apply_theme()
+
+    def _toggle_pause(self):
+        self._is_paused = not self._is_paused
+        from qfluentwidgets import FluentIcon
+        self.pause_btn.setIcon(FluentIcon.PLAY if self._is_paused else FluentIcon.PAUSE)
+
+    def _take_screenshot(self):
+        if not self._last_image.isNull():
+            from datetime import datetime
+            import os
+            os.makedirs("screenshots", exist_ok=True)
+            filename = f"screenshots/capture_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
+            self._last_image.save(filename)
+            from qfluentwidgets import InfoBar, InfoBarPosition
+            from PyQt6.QtCore import Qt
+            InfoBar.success("Screenshot Saved", f"Saved to {filename}", duration=2000, orient=Qt.Orientation.Horizontal, position=InfoBarPosition.BOTTOM_RIGHT, parent=self.window())
 
     def _apply_theme(self):
         self.preview.setStyleSheet(
@@ -362,7 +394,7 @@ class VideoFeed(CardWidget):
         self.count.setStyleSheet(f"color: {get_theme_color('text_primary')}; font-size: {FontSize.BODY}px; background: transparent;")
 
     def set_frame(self, image: QImage):
-        if image.isNull():
+        if image.isNull() or self._is_paused:
             return
         self._last_image = image.copy()
         self._last_size = QSize()

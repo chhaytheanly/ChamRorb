@@ -72,6 +72,8 @@ def _field_row(label_text: str, widget: QWidget, description: str = "", parent=N
 
 class SettingsPage(QWidget):
     settings_changed = pyqtSignal(dict)
+    pull_requested = pyqtSignal()
+    push_requested = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -113,7 +115,7 @@ class SettingsPage(QWidget):
         body.setContentsMargins(0, Spacing.SECTION, 0, 0)
         body.setSpacing(Spacing.SECTION)
 
-        # ── Connection ────────────────────────────────────────────
+
         conn_card = CardWidget()
         conn_layout = QVBoxLayout(conn_card)
         conn_layout.setContentsMargins(18, 14, 18, 14)
@@ -176,7 +178,6 @@ class SettingsPage(QWidget):
 
         body.addWidget(conn_card)
 
-        # ── Appearance ────────────────────────────────────────────
         appear_card = CardWidget()
         appear_layout = QVBoxLayout(appear_card)
         appear_layout.setContentsMargins(18, 14, 18, 14)
@@ -199,7 +200,6 @@ class SettingsPage(QWidget):
 
         body.addWidget(appear_card)
 
-        # ── Engine Sync ───────────────────────────────────────────
         sync_card = CardWidget()
         sync_layout = QVBoxLayout(sync_card)
         sync_layout.setContentsMargins(18, 14, 18, 14)
@@ -229,7 +229,6 @@ class SettingsPage(QWidget):
 
         body.addWidget(sync_card)
 
-        # ── About ─────────────────────────────────────────────────
         about_card = CardWidget()
         about_layout = QVBoxLayout(about_card)
         about_layout.setContentsMargins(18, 14, 18, 14)
@@ -350,9 +349,7 @@ class SettingsPage(QWidget):
         self.settings_changed.emit(settings)
 
     def _on_pull_config(self):
-        from PyQt6.QtWidgets import QApplication
-        QApplication.instance().setProperty("pending_pull_config", True)
+        self.pull_requested.emit()
 
     def _on_push_config(self):
-        from PyQt6.QtWidgets import QApplication
-        QApplication.instance().setProperty("pending_push_config", True)
+        self.push_requested.emit()
