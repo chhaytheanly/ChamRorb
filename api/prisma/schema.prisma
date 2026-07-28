@@ -8,48 +8,38 @@ datasource db {
 }
 
 model Session {
-  id          String   @id @default(uuid())
-  name        String
-  operator    String?
-  status      String   @default("running")
-
-  startTime   DateTime @default(now())
-  endTime     DateTime?
-
-  totalCount  Int      @default(0)
-
-  events      CountEvent[]
-  health      SystemHealth[]
+  id         String         @id @default(uuid())
+  name       String
+  operator   String?
+  status     String         @default("running")
+  startTime  DateTime       @default(now())
+  endTime    DateTime?
+  totalCount Int            @default(0)
+  events     CountEvent[]
+  health     SystemHealth[]
 }
 
 model CountEvent {
-  id          BigInt   @id @default(autoincrement())
-  sessionId   String
-
-  trackId     Int
-  eventType   String   // "count"
-
-  value       Int      @default(1)
-  timestamp   DateTime @default(now())
-
-  x1 Float?
-  y1 Float?
-  x2 Float?
-  y2 Float?
-
-  session     Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  id        BigInt   @id @default(autoincrement())
+  sessionId String
+  trackId   Int
+  eventType String
+  value     Int      @default(1)
+  timestamp DateTime @default(now())
+  x1        Float?
+  y1        Float?
+  x2        Float?
+  y2        Float?
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 }
 
 model SystemHealth {
-  id          BigInt   @id @default(autoincrement())
-  sessionId   String?
-
-  fps         Float
-  camera      Boolean
-
-  timestamp   DateTime @default(now())
-
-  session     Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  id        BigInt   @id @default(autoincrement())
+  sessionId String?
+  fps       Float
+  camera    Boolean
+  timestamp DateTime @default(now())
+  session   Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 }
 
 model User {
@@ -57,15 +47,13 @@ model User {
   username String @unique
   password String
   email    String @unique
-
   roleId   String
   role     Role   @relation(fields: [roleId], references: [id])
 }
 
 model Role {
-  id          String @id @default(uuid())
-  name        String @unique
+  id          String  @id @default(uuid())
+  name        String  @unique
   description String?
-
   users       User[]
 }
