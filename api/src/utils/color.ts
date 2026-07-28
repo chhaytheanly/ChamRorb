@@ -1,5 +1,3 @@
-// Console Color Printing Utility
-
 export const printColors = {
     RESET: "\x1b[0m",
     RED: "\x1b[31m",

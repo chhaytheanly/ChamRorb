@@ -1,7 +1,6 @@
 import express from "express";
 import { EngineService } from "../services/engine.service";
 import { authenticateAdmin } from "../middlewares/auth.middleware";
-
 const router = express.Router();
 
 router.get("/config", async (req, res) => {
@@ -35,5 +34,4 @@ router.put("/config", authenticateAdmin, async (req, res) => {
     res.status(status).json({ error: error.message });
   }
 });
-
 export default router;

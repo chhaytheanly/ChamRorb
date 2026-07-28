@@ -3,6 +3,7 @@ import sessionRoutes from "./modules/routes/session.routes";
 import authRoutes from "./modules/routes/auth.routes";
 import userRoutes from "./modules/routes/user.routes";
 import engineRoutes from "./modules/routes/engine.routes";
+import { printColors } from "./utils/color";
 
 const app = express();
 
@@ -18,9 +19,16 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 
-app.use("/auth", authRoutes);
-app.use("/users", userRoutes);
-app.use("/session", sessionRoutes);
-app.use("/engine", engineRoutes);
+const routes = [
+  { path: "/auth", router: authRoutes },
+  { path: "/users", router: userRoutes },
+  { path: "/session", router: sessionRoutes },
+  { path: "/engine", router: engineRoutes },
+];
+
+for (const { path, router } of routes) {
+  console.log(`${printColors.GREEN}[INFO]: ${printColors.RESET} Routes initialized: ${printColors.BLUE}${path}${printColors.RESET}`);
+  app.use(path, router);
+}
 
 export default app;
