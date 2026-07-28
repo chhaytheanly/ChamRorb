@@ -1,5 +1,6 @@
 import { WebSocketServer, WebSocket } from "ws";
 import { Server } from "http";
+import { printColors } from "../utils/color"; 
 
 export class WebSocketService {
   private static wss: WebSocketServer;
@@ -13,7 +14,7 @@ export class WebSocketService {
         console.log("WebSocket client disconnected");
       });
     });
-    console.log("WebSocket Server initialized");
+    console.log(`${printColors.GREEN}[INFO]: ${printColors.RESET} WebSocket server initialized on ${printColors.BLUE}ws://localhost${printColors.RESET}`);
   }
 
   static broadcast(event: any) {

@@ -2,6 +2,7 @@ import express from "express";
 import { SessionService } from "../services/session.service";
 import { RedisService } from "../services/redis.service";
 
+
 const router = express.Router();
 
 router.get("/", async (req, res) => {
@@ -59,5 +60,4 @@ router.delete("/:id", async (req, res) => {
     res.status(500).json({ error: "Failed to delete session" });
   }
 });
-
 export default router;

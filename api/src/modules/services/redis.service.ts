@@ -25,7 +25,7 @@ export class RedisService {
     await this.publisher.connect();
     await this.subscriber.connect();
 
-    console.log(`${printColors.GREEN}Connected to Redis Pub/Sub${printColors.RESET}`);
+    console.log(`${printColors.GREEN}[INFO]: ${printColors.RESET} Connected to Redis Pub|Sub channels ${printColors.RESET} ${printColors.BLUE}${this.EVENT_CHANNEL}${printColors.RESET} and ${printColors.BLUE}${this.CONTROL_CHANNEL}${printColors.RESET}`);
 
     await this.subscriber.subscribe(this.EVENT_CHANNEL, async (message) => {
       try {

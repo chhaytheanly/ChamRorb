@@ -22,6 +22,10 @@ class ByteTrackWrapper:
     def update_with_boxes(self, boxes: sv.Detections) -> sv.Detections:
         return self.tracker.update_with_boxes(boxes)
 
+    def reset(self):
+        if hasattr(self.tracker, "reset"):
+            self.tracker.reset()
+
     def apply_patch(self, patch: dict):
         self.tracker = sv.ByteTrack(
             track_activation_threshold=patch.get(

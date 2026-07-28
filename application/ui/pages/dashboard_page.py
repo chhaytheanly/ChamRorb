@@ -25,6 +25,7 @@ class DashboardPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._last_count = 0
+        self._last_running = False
         self._build_ui()
 
     def _build_ui(self):
@@ -169,6 +170,10 @@ class DashboardPage(QWidget):
         self.session_id.setText(
             stats.get("session_id") or "Start a session to begin recording."
         )
+
+        if active != self._last_running:
+            self._last_running = active
+            self._last_count = count
 
         if count != self._last_count:
             delta = count - self._last_count

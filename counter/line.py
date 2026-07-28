@@ -14,10 +14,10 @@ class LineCounter(BaseCounter):
         if not cfg.line:
             raise ValueError("Line configuration missing in counter.yaml")
         
-        start = sv.Point(*cfg.line.start)
-        end = sv.Point(*cfg.line.end)
-        
-        self.line_zone = sv.LineZone(start=start, end=end)
+        self._start = sv.Point(*cfg.line.start)
+        self._end = sv.Point(*cfg.line.end)
+
+        self.line_zone = sv.LineZone(start=self._start, end=self._end)
         self.annotator = sv.LineZoneAnnotator(
             thickness=cfg.line.thickness,
             text_thickness=2,
@@ -32,6 +32,9 @@ class LineCounter(BaseCounter):
         delta = current_count - self.prev_count
         self.prev_count = current_count
         return delta
+
+    def reset(self):
+        self.prev_count = 0
 
     def annotate(self, frame: np.ndarray):
         self.annotator.annotate(frame, self.line_zone)
