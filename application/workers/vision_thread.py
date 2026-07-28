@@ -81,6 +81,7 @@ class VisionThread(QThread):
 
         try:
             detector, tracker, counter, cnt_cfg, det_cfg = self._build_pipeline(publisher)
+            self._counter = counter
         except Exception as e:
             self.stats_ready.emit({"error": f"Pipeline init failed: {e}"})
             camera.stop()
@@ -104,6 +105,7 @@ class VisionThread(QThread):
             if self._config_reload_requested:
                 try:
                     detector, tracker, counter, cnt_cfg, det_cfg = self._build_pipeline(publisher)
+                    self._counter = counter
                     runtime.set_pipeline(detector=detector, tracker=tracker, counter=counter)
                 except Exception:
                     pass
@@ -224,6 +226,14 @@ class VisionThread(QThread):
             with urllib.request.urlopen(req, timeout=5) as resp:
                 result = json.loads(resp.read().decode())
                 session_id = result.get("id", "")
+
+                runtime = RuntimeState()
+                with runtime.lock:
+                    runtime.active_session_id = session_id
+                    runtime.session_name = name
+                    runtime.running = True
+                    runtime.current_count = 0
+                
                 self.session_completed.emit("started", name)
         except Exception as e:
             self.session_error.emit(f"Session start failed: {e}")
@@ -243,6 +253,15 @@ class VisionThread(QThread):
             )
             with urllib.request.urlopen(req, timeout=5):
                 pass
+
+            runtime = RuntimeState()
+            with runtime.lock:
+                runtime.running = False
+                runtime.active_session_id = None
+                runtime.session_name = None
+                runtime.current_count = 0
+            
+            self._counter.reset()
             self.session_completed.emit("stopped", "")
         except Exception as e:
             self.session_error.emit(f"Session stop failed: {e}")

@@ -158,7 +158,6 @@ class ZoneCounter(BaseCounter):
 
     def reset(self):
         self.total_count = 0
-        self.tracked_objects.clear()
 
     def apply_patch(self, patch: dict):
         if "min_track_frames" in patch:
