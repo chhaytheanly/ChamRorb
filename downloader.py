@@ -53,6 +53,12 @@ def main():
 
     for asset in model_assets:
         name = asset["name"]
+        
+        model_path = MODEL_DIR / name
+        if model_path.exists():
+            logger.info(f" [INFO] {name} already exists, skipping download.")
+            continue
+        
         download_url = asset["url"]
         download_headers = headers.copy()
         download_headers["Accept"] = "application/octet-stream"
