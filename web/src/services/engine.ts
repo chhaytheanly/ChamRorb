@@ -43,4 +43,5 @@ export const engineApi = {
       method: "PUT",
       body: JSON.stringify({ section, patch }),
     }),
+  getAvailableModels: () => request<string[]>("/engine/models"),
 };

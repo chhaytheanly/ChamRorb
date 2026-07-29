@@ -1,5 +1,7 @@
+import os
 import typing
 import json
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, get_args, get_origin
 
 from pydantic import BaseModel, Field
@@ -16,6 +18,19 @@ from PyQt6.QtWidgets import (
 from qfluentwidgets import CheckBox, ComboBox, DoubleSpinBox, LineEdit, PushButton, Slider, SpinBox
 
 from application.ui.components import FONT_FAMILY, FontSize, get_theme_color
+
+
+_MODEL_EXTS = {".pt", ".onnx", ".pth", ".bin", ".h5", ".pb"}
+_MODELS_DIR = Path(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "models")))
+
+
+def _get_available_models() -> list:
+    if not _MODELS_DIR.is_dir():
+        return []
+    return sorted(
+        m.name for m in _MODELS_DIR.iterdir()
+        if m.suffix.lower() in _MODEL_EXTS
+    )
 
 
 def _field_stylesheet() -> str:
@@ -292,6 +307,28 @@ def make_field_widget(
             return items
 
         widget = le
+        getter = _getter
+
+    elif field_type is str and field_name == "model":
+        models = _get_available_models()
+        cb = ComboBox()
+        if models:
+            items = list(models)
+            cur = str(current_value) if current_value is not None else ""
+            if cur and cur not in items:
+                items.insert(0, cur)
+            cb.addItems(items)
+            idx = cb.findText(cur)
+            if idx >= 0:
+                cb.setCurrentIndex(idx)
+        else:
+            cb.addItems([str(current_value) if current_value is not None else ""])
+        cb.setStyleSheet(input_ss)
+
+        def _getter(c=cb):
+            return c.currentText().strip()
+
+        widget = cb
         getter = _getter
 
     else:

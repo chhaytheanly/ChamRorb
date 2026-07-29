@@ -21,9 +21,17 @@ def build_detector(config: Union[str, DetectorConfig] = "configs/detector.yaml")
     model_path = Path("models") / cfg.model
 
     if not model_path.exists():
-        raise FileNotFoundError(
-            f"Model not found: {model_path}"
-        )
+        models_dir = Path("models")
+        available = []
+        if models_dir.is_dir():
+            exts = {".pt", ".onnx", ".pth", ".bin", ".h5", ".pb"}
+            available = sorted(
+                m.name for m in models_dir.iterdir() if m.suffix.lower() in exts
+            )
+        msg = f"Model not found: {model_path}"
+        if available:
+            msg += f"\nAvailable models: {', '.join(available)}"
+        raise FileNotFoundError(msg)
 
     if cfg.engine == "fasterrcnn":
         engine = FasterRCNNEngine(
