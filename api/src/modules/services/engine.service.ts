@@ -4,6 +4,7 @@ import { parse, stringify } from "yaml";
 import { RedisService } from "./redis.service";
 
 const CONFIG_DIR = process.env.CONFIG_DIR || path.resolve(process.cwd(), "..", "configs");
+const MODELS_DIR = path.resolve(process.cwd(), "..", "models");
 
 type FieldRule = {
   type: "number" | "int" | "string" | "bool" | "object";
@@ -77,7 +78,31 @@ export class EngineService {
   }
 
   static getSchema() {
-    return CONFIG_SCHEMA;
+    const schema = { ...CONFIG_SCHEMA };
+    if (fs.existsSync(MODELS_DIR)) {
+      const files = fs.readdirSync(MODELS_DIR);
+      const extensions = [".pt", ".onnx", ".pth", ".bin", ".h5", ".pb"];
+      const modelFiles = files.filter((file) =>
+        extensions.some((ext) => file.toLowerCase().endsWith(ext))
+      );
+      
+      if (modelFiles.length > 0 && schema.detector?.model) {
+        schema.detector.model.enum = modelFiles.sort();
+      }
+    }
+    return schema;
+  }
+
+  static getAvailableModels() {
+    if (!fs.existsSync(MODELS_DIR)) return [];
+    
+    const files = fs.readdirSync(MODELS_DIR);
+    const extensions = [".pt", ".onnx", ".pth", ".bin", ".h5", ".pb"];
+    const modelFiles = files.filter((file) =>
+      extensions.some((ext) => file.toLowerCase().endsWith(ext))
+    );
+    
+    return modelFiles.sort();
   }
 
   static updateConfig(section: string, patch: Record<string, any>) {

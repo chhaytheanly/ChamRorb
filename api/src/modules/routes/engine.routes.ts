@@ -34,4 +34,12 @@ router.put("/config", authenticateAdmin, async (req, res) => {
     res.status(status).json({ error: error.message });
   }
 });
+
+router.get("/models", authenticateAdmin, async (req, res) => {
+  try {
+    res.json(EngineService.getAvailableModels());
+  } catch (error) {
+    res.status(500).json({ error: "Failed to list models" });
+  }
+});
 export default router;
