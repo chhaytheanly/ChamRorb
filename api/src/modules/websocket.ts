@@ -9,9 +9,9 @@ export class WebSocketService {
     this.wss = new WebSocketServer({ server });
 
     this.wss.on("connection", (ws: WebSocket) => {
-      console.log("New WebSocket client connected");
+      console.log(`${printColors.GREEN}[INFO]: ${printColors.RESET} WebSocket client connected`);
       ws.on("close", () => {
-        console.log("WebSocket client disconnected");
+        console.log(`${printColors.RED}[ERROR]: ${printColors.RESET} WebSocket client disconnected`);
       });
     });
     console.log(`${printColors.GREEN}[INFO]: ${printColors.RESET} WebSocket server initialized on ${printColors.BLUE}ws://localhost${printColors.RESET}`);
