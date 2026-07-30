@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { useNavigate } from "react-router-dom"
+import { useTranslation } from "react-i18next"
 import { useAuth } from "@/providers/AuthProvider"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -8,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Loader2, Eye, EyeOff } from "lucide-react"
 
 export default function LoginPage() {
+  const { t } = useTranslation()
   const { login } = useAuth()
   const navigate = useNavigate()
 
@@ -21,7 +23,7 @@ export default function LoginPage() {
     e.preventDefault()
     setError("")
     if (!email.trim() || !password) {
-      setError("Please enter email and password")
+      setError(t('login.validationError'))
       return
     }
     setLoading(true)
@@ -29,7 +31,7 @@ export default function LoginPage() {
       await login(email, password)
       navigate("/", { replace: true })
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed")
+      setError(err instanceof Error ? err.message : t('login.loginFailed'))
     } finally {
       setLoading(false)
     }
@@ -44,25 +46,25 @@ export default function LoginPage() {
           className="h-14 w-14 rounded-xl object-cover shadow-sm"
         />
         <span className="text-lg font-semibold tracking-tight text-foreground">
-          Cham Rorb - ចាំរាប់
+          {t('login.brand')}
         </span>
       </div>
 
       <Card className="w-full max-w-sm shadow-lg">
         <CardHeader className="space-y-1 pb-6 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('login.welcomeBack')}</h1>
           <p className="text-sm text-muted-foreground">
-            Sign in to your account to continue
+            {t('login.subtitle')}
           </p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t('login.emailLabel')}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="youremail@gmail.com"
+                placeholder={t('login.emailPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
@@ -72,7 +74,7 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t('login.passwordLabel')}</Label>
               <div className="relative">
                 <Input
                   id="password"
@@ -105,14 +107,14 @@ export default function LoginPage() {
 
             <Button type="submit" className="w-full" disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {loading ? "Signing in..." : "Sign in"}
+              {loading ? t('login.signingIn') : t('login.signIn')}
             </Button>
           </form>
         </CardContent>
       </Card>
 
       <p className="mt-6 text-xs text-muted-foreground">
-        &copy; {new Date().getFullYear()} Cham Rorb - ចាំរាប់. All rights reserved.
+        {t('login.copyright', { year: new Date().getFullYear() })}
       </p>
     </div>
   )

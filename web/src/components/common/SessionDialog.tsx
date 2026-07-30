@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -20,12 +21,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
-const schema = z.object({
-  name: z.string().min(1, "Session name is required").max(100),
-  operator: z.string().max(100).optional(),
-});
+const createSchema = (t: (key: string) => string) =>
+  z.object({
+    name: z.string().min(1, t('sessionDialog.validationNameRequired')).max(100),
+    operator: z.string().max(100).optional(),
+  });
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.infer<ReturnType<typeof createSchema>>;
 
 interface SessionDialogProps {
   open: boolean;
@@ -40,6 +42,9 @@ export function SessionDialog({
   onSubmit,
   loading = false,
 }: SessionDialogProps) {
+  const { t } = useTranslation();
+  const schema = createSchema(t);
+
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { name: "", operator: "" },
@@ -59,10 +64,9 @@ export function SessionDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>New Counting Session</DialogTitle>
+          <DialogTitle>{t('sessionDialog.title')}</DialogTitle>
           <DialogDescription>
-            Start a new fastener counting session. The vision engine will begin
-            counting immediately.
+            {t('sessionDialog.description')}
           </DialogDescription>
         </DialogHeader>
 
@@ -76,9 +80,9 @@ export function SessionDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Session Name</FormLabel>
+                  <FormLabel>{t('sessionDialog.nameLabel')}</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Bolt Run A — Line 4" {...field} />
+                    <Input placeholder={t('sessionDialog.namePlaceholder')} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -91,13 +95,13 @@ export function SessionDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Operator{" "}
+                    {t('sessionDialog.operatorLabel')}{" "}
                     <span className="text-muted-foreground font-normal">
-                      (optional)
+                      {t('sessionDialog.optionalLabel')}
                     </span>
                   </FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. John Doe" {...field} />
+                    <Input placeholder={t('sessionDialog.operatorPlaceholder')} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -111,10 +115,10 @@ export function SessionDialog({
                 onClick={() => handleOpenChange(false)}
                 disabled={loading}
               >
-                Cancel
+                {t('sessionDialog.cancel')}
               </Button>
               <Button type="submit" disabled={loading}>
-                {loading ? "Starting..." : "Start Session"}
+                {loading ? t('sessionDialog.starting') : t('sessionDialog.submit')}
               </Button>
             </DialogFooter>
           </form>

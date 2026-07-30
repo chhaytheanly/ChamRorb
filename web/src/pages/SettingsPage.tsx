@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { useAuth } from "@/providers/AuthProvider";
@@ -28,16 +29,16 @@ function isNumber(v: unknown): v is number {
   return typeof v === "number" && !Number.isNaN(v);
 }
 
-// ─── Object (JSON) field editor ──────────────────────────────────────────────
-
 function JsonField({
   value,
   version,
   onChange,
+  t,
 }: {
   value: any;
   version: number;
   onChange: (parsed: any) => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
 }) {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +55,7 @@ function JsonField({
       setError(null);
       onChange(parsed);
     } catch (e) {
-      setError("Invalid JSON");
+      setError(t('settings.invalidJson'));
     }
   }
 
@@ -71,18 +72,18 @@ function JsonField({
   );
 }
 
-// ─── Single field editor (schema-driven) ────────────────────────────────────
-
 function FieldEditor({
   rule,
   value,
   version,
   onChange,
+  t,
 }: {
   rule: FieldRule;
   value: any;
   version: number;
   onChange: (v: any) => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
 }) {
   const hasRange = isNumber(rule.min) && isNumber(rule.max);
 
@@ -122,7 +123,7 @@ function FieldEditor({
             onValueChange={([v]) => onChange(v)}
           />
           <p className="text-xs text-muted-foreground">
-            Current: {isNumber(value) ? value : "—"} (range {rule.min}–{rule.max})
+            {t('settings.currentRange', { value: isNumber(value) ? value : "—", min: rule.min, max: rule.max })}
           </p>
         </div>
       );
@@ -139,15 +140,13 @@ function FieldEditor({
   }
 
   if (rule.type === "object") {
-    return <JsonField value={value} version={version} onChange={onChange} />;
+    return <JsonField value={value} version={version} onChange={onChange} t={t} />;
   }
 
   return (
     <Input value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />
   );
 }
-
-// ─── Section card ────────────────────────────────────────────────────────────
 
 function SectionCard({
   section,
@@ -159,6 +158,7 @@ function SectionCard({
   error,
   onFieldChange,
   onSave,
+  t,
 }: {
   section: string;
   fields: Record<string, FieldRule>;
@@ -169,6 +169,7 @@ function SectionCard({
   error: string | null;
   onFieldChange: (field: string, value: any) => void;
   onSave: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
 }) {
   const dirty = JSON.stringify(config) !== JSON.stringify(draft);
 
@@ -178,13 +179,13 @@ function SectionCard({
         <div>
           <CardTitle className="text-base capitalize">{section}</CardTitle>
           <CardDescription className="text-xs">
-            Live-tuned on the running engine
+            {t('settings.liveTuned')}
           </CardDescription>
         </div>
         <div className="flex items-center gap-2">
-          {dirty && <Badge variant="secondary">unsaved</Badge>}
+          {dirty && <Badge variant="secondary">{t('settings.unsaved')}</Badge>}
           <Button size="sm" disabled={saving || !dirty} onClick={onSave}>
-            {saving ? "Saving…" : "Save"}
+            {saving ? t('settings.saving') : t('settings.save')}
           </Button>
         </div>
       </CardHeader>
@@ -199,6 +200,7 @@ function SectionCard({
               value={draft[field]}
               version={version}
               onChange={(v) => onFieldChange(field, v)}
+              t={t}
             />
             {error && <p className="text-xs text-destructive">{error}</p>}
           </div>
@@ -208,9 +210,8 @@ function SectionCard({
   );
 }
 
-// ─── Page ────────────────────────────────────────────────────────────────────
-
 export default function SettingsPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
 
@@ -262,10 +263,10 @@ export default function SettingsPage() {
       await engineApi.updateConfig(section, draft[section]);
       setConfig((prev) => (prev ? { ...prev, [section]: cloneConfig(draft)[section] } : prev));
       setVersion((v) => v + 1);
-      toast.success(`"${section}" updated — applied live to the engine`);
+      toast.success(t('settings.savedToast', { section }));
     } catch (e: any) {
       setSaveErrors((prev) => ({ ...prev, [section]: e.message }));
-      toast.error(`Failed to save "${section}": ${e.message}`);
+      toast.error(t('settings.failedToast', { section, message: e.message }));
     } finally {
       setSaving(null);
     }
@@ -274,26 +275,25 @@ export default function SettingsPage() {
   return (
     <div className="p-6 space-y-6 max-w-4xl mx-auto">
       <PageHeader
-        title="Engine Settings"
-        description="Tune the detection pipeline live. Changes persist to the engine config and apply immediately."
+        title={t('settings.title')}
+        description={t('settings.description')}
       />
 
       {!isAdmin && (
         <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-600">
-          Saving requires <strong>admin</strong> privileges. You can view the current
-          configuration, but changes will be rejected by the server.
+          {t('settings.adminWarning')}
         </div>
       )}
 
       <div className="flex justify-end">
         <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-          {loading ? "Loading…" : "Reload from Engine"}
+          {loading ? t('settings.loading') : t('settings.reloadFromEngine')}
         </Button>
       </div>
 
-      {loading && <p className="text-sm text-muted-foreground">Loading configuration…</p>}
+      {loading && <p className="text-sm text-muted-foreground">{t('settings.loadingConfig')}</p>}
       {loadError && (
-        <p className="text-sm text-destructive">Error: {loadError}</p>
+        <p className="text-sm text-destructive">{t('settings.error', { message: loadError })}</p>
       )}
 
       {schema && draft && config && (
@@ -310,6 +310,7 @@ export default function SettingsPage() {
               error={saveErrors[section] ?? null}
               onFieldChange={(field, value) => handleFieldChange(section, field, value)}
               onSave={() => handleSave(section)}
+              t={t}
             />
           ))}
         </div>

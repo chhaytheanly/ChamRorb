@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   useReactTable,
   getCoreRowModel,
@@ -53,6 +54,7 @@ interface EventRow {
 const col = createColumnHelper<EventRow>();
 
 export default function EventsPage() {
+  const { t } = useTranslation();
   const [sorting, setSorting] = useState<SortingState>([
     { id: "timestamp", desc: true },
   ]);
@@ -62,7 +64,6 @@ export default function EventsPage() {
 
   const { recentEvents } = useWebSocket();
 
-  // Convert live WS events to EventRow format
   const liveEventRows: EventRow[] = useMemo(
     () =>
       recentEvents.map((e: WsCountEvent) => ({
@@ -80,7 +81,6 @@ export default function EventsPage() {
     [recentEvents]
   );
 
-  // For archived session events, we'd query API. For now use live events.
   const data: EventRow[] = liveEventRows;
 
   const columns = useMemo(
@@ -93,7 +93,7 @@ export default function EventsPage() {
             className="-ml-3 h-8"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Timestamp
+            {t('events.timestamp')}
             <ArrowUpDown className="ml-2 h-3.5 w-3.5" />
           </Button>
         ),
@@ -110,7 +110,7 @@ export default function EventsPage() {
         sortingFn: "datetime",
       }),
       col.accessor("sessionId", {
-        header: "Session",
+        header: t('events.session'),
         cell: ({ getValue }) => (
           <span className="font-mono text-xs">
             {(getValue() as string).slice(0, 8)}…
@@ -120,13 +120,13 @@ export default function EventsPage() {
           !value || (row.getValue("sessionId") as string).startsWith(value),
       }),
       col.accessor("trackId", {
-        header: "Track ID",
+        header: t('events.trackId'),
         cell: ({ getValue }) => (
           <span className="font-mono text-sm">#{getValue()}</span>
         ),
       }),
       col.accessor("value", {
-        header: "Count",
+        header: t('events.count'),
         cell: ({ getValue }) => (
           <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
             +{getValue()}
@@ -134,7 +134,7 @@ export default function EventsPage() {
         ),
       }),
       col.accessor("x1", {
-        header: "Bounding Box",
+        header: t('events.boundingBox'),
         cell: ({ row }) => {
           const x1 = row.original.x1;
           const y1 = row.original.y1;
@@ -150,20 +150,20 @@ export default function EventsPage() {
         enableSorting: false,
       }),
       col.accessor("source", {
-        header: "Source",
+        header: t('events.source'),
         cell: ({ getValue }) =>
           getValue() === "live" ? (
             <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-              Live
+              {t('events.live')}
             </span>
           ) : (
-            <span className="text-xs text-muted-foreground">Archived</span>
+            <span className="text-xs text-muted-foreground">{t('events.archived')}</span>
           ),
         filterFn: (row, _id, value: string) =>
           !value || row.getValue("source") === value,
       }),
     ],
-    []
+    [t]
   );
 
   const table = useReactTable({
@@ -181,7 +181,6 @@ export default function EventsPage() {
     initialState: { pagination: { pageSize: 25 } },
   });
 
-  // Export CSV (reusable service)
   function handleExportCsv() {
     exportRowsToCsv(table.getFilteredRowModel().rows.map((r) => r.original), {
       filename: `pyfarm-events-${format(new Date(), "yyyy-MM-dd-HHmmss")}.csv`,
@@ -202,24 +201,23 @@ export default function EventsPage() {
   return (
     <div className="p-6 space-y-5 max-w-7xl mx-auto">
       <PageHeader
-        title="Events"
-        description="Real-time and archived detection events from the vision engine"
+        title={t('events.title')}
+        description={t('events.description')}
         actions={
           data.length > 0 && (
             <Button variant="outline" size="sm" onClick={handleExportCsv}>
               <Download className="h-3.5 w-3.5 mr-1.5" />
-              Export CSV
+              {t('events.exportCsv')}
             </Button>
           )
         }
       />
 
-      {/* Toolbar */}
       <div className="flex items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
-            placeholder="Search events..."
+            placeholder={t('events.searchPlaceholder')}
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             className="pl-8 h-8 text-sm"
@@ -244,12 +242,11 @@ export default function EventsPage() {
             }}
           >
             <Zap className="h-3 w-3 mr-1" />
-            Live only
+            {t('events.liveOnly')}
           </Button>
         </div>
       </div>
 
-      {/* Table */}
       <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
         <Table>
           <TableHeader>
@@ -272,7 +269,7 @@ export default function EventsPage() {
                   <div className="space-y-2">
                     <Zap className="h-8 w-8 mx-auto text-muted-foreground/30" />
                     <p className="text-sm text-muted-foreground">
-                      No events yet. Start a session to see detection events.
+                      {t('events.emptyMessage')}
                     </p>
                   </div>
                 </TableCell>
@@ -295,11 +292,10 @@ export default function EventsPage() {
         </Table>
       </div>
 
-      {/* Pagination */}
       {data.length > 25 && (
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground text-xs">
-            {table.getFilteredRowModel().rows.length} event(s)
+            {t('events.eventCount', { n: table.getFilteredRowModel().rows.length })}
           </span>
           <div className="flex items-center gap-2">
             <Button
@@ -312,8 +308,7 @@ export default function EventsPage() {
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <span className="text-xs text-muted-foreground">
-              Page {table.getState().pagination.pageIndex + 1} of{" "}
-              {table.getPageCount()}
+              {t('events.pageXofY', { x: table.getState().pagination.pageIndex + 1, y: table.getPageCount() })}
             </span>
             <Button
               variant="outline"

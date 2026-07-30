@@ -1,4 +1,5 @@
 import { useMemo, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Activity,
   Camera,
@@ -81,9 +82,9 @@ function HealthIndicatorCard({
 }
 
 export default function HealthPage() {
+  const { t } = useTranslation();
   const { connected, lastHealth, subscribe } = useWebSocket();
 
-  // Keep rolling history of health samples
   const historyRef = useRef<HealthSample[]>([]);
   const [history, setHistory] = useState<HealthSample[]>([]);
 
@@ -129,121 +130,118 @@ export default function HealthPage() {
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
       <PageHeader
-        title="System Health"
-        description="Monitor hardware and software status of the fastener counting pipeline"
+        title={t('health.title')}
+        description={t('health.description')}
       />
 
-      {/* Status cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <HealthIndicatorCard
-          label="WebSocket"
+          label={t('health.webSocket')}
           status={connected ? "online" : "offline"}
-          value={connected ? "Connected" : "Disconnected"}
-          sub={connected ? "Real-time data stream active" : "Attempting to reconnect..."}
+          value={connected ? t('health.connected') : t('health.disconnected')}
+          sub={connected ? t('health.realTimeDataStreamActive') : t('health.attemptingToReconnect')}
           icon={connected ? <Wifi className="h-4 w-4" /> : <WifiOff className="h-4 w-4" />}
         />
         <HealthIndicatorCard
-          label="Camera"
+          label={t('health.camera')}
           status={lastHealth ? (cameraOk ? "online" : "offline") : "warning"}
           value={
             lastHealth
               ? cameraOk
-                ? "Connected"
-                : "Disconnected"
-              : "Unknown"
+                ? t('health.connected')
+                : t('health.disconnected')
+              : t('health.unknown')
           }
           sub={
             lastHealth
               ? cameraOk
-                ? "Intel RealSense stream OK"
-                : "Camera feed lost"
-              : "No health data received yet"
+                ? t('health.intelRealSenseStreamOK')
+                : t('health.cameraFeedLost')
+              : t('health.noHealthDataReceivedYet')
           }
           icon={<Camera className="h-4 w-4" />}
         />
         <HealthIndicatorCard
-          label="Frame Rate"
+          label={t('health.frameRate')}
           status={fpsStatus}
-          value={fps > 0 ? `${fps.toFixed(1)} fps` : "No data"}
+          value={fps > 0 ? `${fps.toFixed(1)} ${t('health.fps')}` : t('health.noData')}
           sub={
             fps > 0
               ? fps >= 30
-                ? "Optimal performance"
+                ? t('health.optimalPerformance')
                 : fps >= 10
-                ? "Degraded — check GPU load"
-                : "Critical — system under stress"
-              : "Vision engine not broadcasting"
+                ? t('health.degradedCheckGPU')
+                : t('health.criticalSystemUnderStress')
+              : t('health.visionEngineNotBroadcasting')
           }
           icon={<Timer className="h-4 w-4" />}
         />
         <HealthIndicatorCard
-          label="Inference"
+          label={t('health.inference')}
           status={fps > 0 ? "online" : "offline"}
-          value={fps > 0 ? "Running" : "Idle"}
-          sub={fps > 0 ? "YOLO + ByteTrack active" : "Vision pipeline idle"}
+          value={fps > 0 ? t('health.running') : t('health.idle')}
+          sub={fps > 0 ? t('health.yoloByteTrackActive') : t('health.visionPipelineIdle')}
           icon={<Cpu className="h-4 w-4" />}
         />
       </div>
 
-      {/* FPS Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
-          label="Current FPS"
+          label={t('health.currentFps')}
           value={
             fps > 0 ? (
               <span>
                 {fps.toFixed(1)}
-                <span className="text-sm font-normal text-muted-foreground ml-1">fps</span>
+                <span className="text-sm font-normal text-muted-foreground ml-1">{t('health.fps')}</span>
               </span>
             ) : "—"
           }
           icon={<Activity className="h-4 w-4" />}
-          sub={fps > 0 ? (fps >= 30 ? "Target met" : "Below target") : "No data"}
+          sub={fps > 0 ? (fps >= 30 ? t('health.targetMet') : t('health.belowTarget')) : t('health.noData')}
         />
         <MetricCard
-          label="Average FPS"
+          label={t('health.averageFps')}
           value={
             avgFps > 0 ? (
               <span>
                 {avgFps.toFixed(1)}
-                <span className="text-sm font-normal text-muted-foreground ml-1">fps</span>
+                <span className="text-sm font-normal text-muted-foreground ml-1">{t('health.fps')}</span>
               </span>
             ) : "—"
           }
           icon={<Activity className="h-4 w-4" />}
-          sub={`Last ${history.length} samples`}
+          sub={t('health.lastSamples', { n: history.length })}
         />
         <MetricCard
-          label="Min FPS"
+          label={t('health.minFps')}
           value={minFps > 0 ? `${minFps.toFixed(1)}` : "—"}
           icon={<Activity className="h-4 w-4" />}
-          sub="Session minimum"
+          sub={t('health.sessionMinimum')}
         />
         <MetricCard
-          label="Max FPS"
+          label={t('health.maxFps')}
           value={maxFps > 0 ? `${maxFps.toFixed(1)}` : "—"}
           icon={<Activity className="h-4 w-4" />}
-          sub="Session maximum"
+          sub={t('health.sessionMaximum')}
         />
       </div>
 
-      {/* FPS Timeline Chart */}
       <div className="rounded-xl border bg-card p-5 shadow-sm">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h3 className="font-semibold text-sm">FPS Timeline</h3>
+            <h3 className="font-semibold text-sm">{t('health.fpsTimeline')}</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Frame rate over the last {MAX_HISTORY} health samples
+              {t('health.fpsTimelineDescription', { n: MAX_HISTORY })}
             </p>
           </div>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <div className="flex items-center gap-1">
               <div className="h-2 w-2 rounded-full bg-emerald-500" />
-              Good (&gt;30)
+              {t('health.good')}
             </div>
             <div className="flex items-center gap-1">
               <div className="h-2 w-2 rounded-full bg-amber-500" />
-              Degraded
+              {t('health.degraded')}
             </div>
           </div>
         </div>
@@ -285,7 +283,7 @@ export default function HealthPage() {
                   borderRadius: "8px",
                   fontSize: "12px",
                 }}
-                formatter={(v: unknown) => [`${(v as number).toFixed(1)} fps`, "FPS"]}
+                formatter={(v: unknown) => [`${(v as number).toFixed(1)} ${t('health.fps')}`, "FPS"]}
               />
               <Area
                 type="monotone"
@@ -302,7 +300,7 @@ export default function HealthPage() {
             <div className="text-center space-y-2">
               <Radio className="h-8 w-8 text-muted-foreground/30 mx-auto" />
               <p className="text-sm text-muted-foreground">
-                Waiting for health data from vision engine...
+                {t('health.waitingForHealthData')}
               </p>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import type { SessionStatus } from "@/types";
 
@@ -15,7 +16,6 @@ const config = {
     text: "text-emerald-700 dark:text-emerald-400",
     bg: "bg-emerald-50 dark:bg-emerald-950/40",
     border: "border-emerald-200 dark:border-emerald-800",
-    label: "Running",
   },
   stopped: {
     dot: "bg-zinc-400",
@@ -23,7 +23,6 @@ const config = {
     text: "text-zinc-600 dark:text-zinc-400",
     bg: "bg-zinc-50 dark:bg-zinc-900/40",
     border: "border-zinc-200 dark:border-zinc-700",
-    label: "Stopped",
   },
   online: {
     dot: "bg-emerald-500",
@@ -31,7 +30,6 @@ const config = {
     text: "text-emerald-700 dark:text-emerald-400",
     bg: "bg-emerald-50 dark:bg-emerald-950/40",
     border: "border-emerald-200 dark:border-emerald-800",
-    label: "Online",
   },
   offline: {
     dot: "bg-red-500",
@@ -39,7 +37,6 @@ const config = {
     text: "text-red-700 dark:text-red-400",
     bg: "bg-red-50 dark:bg-red-950/40",
     border: "border-red-200 dark:border-red-800",
-    label: "Offline",
   },
   warning: {
     dot: "bg-amber-500",
@@ -47,14 +44,23 @@ const config = {
     text: "text-amber-700 dark:text-amber-400",
     bg: "bg-amber-50 dark:bg-amber-950/40",
     border: "border-amber-200 dark:border-amber-800",
-    label: "Warning",
   },
 } as const;
 
+const statusLabelKeys: Record<string, string> = {
+  running: "statusBadge.running",
+  stopped: "statusBadge.stopped",
+  online: "statusBadge.online",
+  offline: "statusBadge.offline",
+  warning: "statusBadge.warning",
+};
+
 export function StatusBadge({ status, label, pulse = true, className }: StatusBadgeProps) {
+  const { t } = useTranslation();
   const key =
     typeof status === "boolean" ? (status ? "online" : "offline") : status;
   const c = config[key as keyof typeof config] ?? config.stopped;
+  const translatedLabel = t(statusLabelKeys[key as keyof typeof statusLabelKeys] ?? "statusBadge.stopped");
 
   return (
     <span
@@ -77,7 +83,7 @@ export function StatusBadge({ status, label, pulse = true, className }: StatusBa
         )}
         <span className={cn("relative inline-flex rounded-full h-1.5 w-1.5", c.dot)} />
       </span>
-      {label ?? c.label}
+      {label ?? translatedLabel}
     </span>
   );
 }

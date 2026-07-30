@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import {
   Camera,
@@ -29,6 +30,7 @@ import type { WsCountEvent } from "@/types";
 import { sessionApi } from "@/services/session";
 
 function CameraFeed({ active }: { active: boolean }) {
+  const { t } = useTranslation();
   return (
     <div className="relative w-full rounded-xl overflow-hidden bg-zinc-950 border border-zinc-800 aspect-video flex items-center justify-center">
       {active ? (
@@ -43,27 +45,26 @@ function CameraFeed({ active }: { active: boolean }) {
             ) : (
               <div className="text-center space-y-3">
                 <Camera className="h-12 w-12 text-zinc-600 mx-auto" />
-                <p className="text-zinc-500 text-sm">No active stream</p>
+                <p className="text-zinc-500 text-sm">{t('liveMonitor.noActiveStream')}</p>
               </div>
             )}
           </div>
-          {/* Overlay */}
           <div className="absolute top-3 left-3 flex items-center gap-2">
             <span className="flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-red-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
             </span>
             <span className="text-xs font-medium text-white bg-black/60 px-2 py-0.5 rounded">
-              LIVE
+              {t('liveMonitor.live')}
             </span>
           </div>
         </>
       ) : (
         <div className="text-center space-y-3">
           <Camera className="h-12 w-12 text-zinc-700 mx-auto" />
-          <p className="text-zinc-600 text-sm">No active session</p>
+          <p className="text-zinc-600 text-sm">{t('liveMonitor.noActiveSession')}</p>
           <p className="text-zinc-700 text-xs">
-            Start a session to begin monitoring
+            {t('liveMonitor.startSessionToMonitor')}
           </p>
         </div>
       )}
@@ -98,6 +99,7 @@ function EventRow({ event, index }: { event: WsCountEvent; index: number }) {
 }
 
 export default function LiveMonitorPage() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const sessionParam = params.get("session");
 
@@ -149,8 +151,8 @@ export default function LiveMonitorPage() {
   return (
     <div className="p-6 space-y-4 max-w-7xl mx-auto">
       <PageHeader
-        title="Live Monitor"
-        description="Real-time view of the active counting session"
+        title={t('liveMonitor.title')}
+        description={t('liveMonitor.description')}
         actions={
           isActive ? (
             <Button
@@ -159,35 +161,34 @@ export default function LiveMonitorPage() {
               onClick={() => setStopOpen(true)}
             >
               <Square className="h-3.5 w-3.5 mr-1.5" />
-              Stop Session
+              {t('liveMonitor.stopSession')}
             </Button>
           ) : (
             <Button size="sm" onClick={() => setStartOpen(true)}>
               <Play className="h-3.5 w-3.5 mr-1.5" />
-              Start Session
+              {t('liveMonitor.startSession')}
             </Button>
           )
         }
       />
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        {/* Camera Feed */}
         <div className="xl:col-span-2 space-y-4">
           <CameraFeed active={isActive} />
           <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/30">
               <div className="flex items-center gap-2">
                 <Zap className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Event Stream</span>
+                <span className="text-sm font-medium">{t('liveMonitor.eventStream')}</span>
               </div>
               <span className="text-xs text-muted-foreground">
-                Last {recentEvents.length} events
+                {t('liveMonitor.lastEvents', { n: recentEvents.length })}
               </span>
             </div>
             <ScrollArea className="h-52">
               {recentEvents.length === 0 ? (
                 <div className="flex items-center justify-center h-52 text-sm text-muted-foreground">
-                  Waiting for detection events...
+                  {t('liveMonitor.waitingForDetectionEvents')}
                 </div>
               ) : (
                 recentEvents.map((e, i) => (
@@ -202,21 +203,21 @@ export default function LiveMonitorPage() {
           <div className="rounded-xl border bg-card p-4 shadow-sm space-y-3">
             <div className="flex items-center gap-2">
               <Box className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm font-semibold">Session</span>
+              <span className="text-sm font-semibold">{t('liveMonitor.session')}</span>
               {isActive && <StatusBadge status="running" className="ml-auto" />}
             </div>
             {isActive ? (
               <div>
                 <div className="font-semibold">{runningSession?.name}</div>
                 <div className="text-sm text-muted-foreground mt-0.5">
-                  {runningSession?.operator ?? "No operator"}
+                  {runningSession?.operator ?? t('liveMonitor.noOperator')}
                 </div>
                 <div className="text-xs text-muted-foreground font-mono mt-1 break-all">
                   {runningSession?.id}
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">No active session</p>
+              <p className="text-sm text-muted-foreground">{t('liveMonitor.noActiveSession')}</p>
             )}
           </div>
 
@@ -226,7 +227,7 @@ export default function LiveMonitorPage() {
                 {totalCount.toLocaleString()}
               </div>
               <div className="text-xs text-muted-foreground mt-1 uppercase tracking-widest">
-                Fasteners Counted
+                {t('liveMonitor.fastenersCounted')}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 text-sm">
@@ -234,51 +235,49 @@ export default function LiveMonitorPage() {
                 <div className="text-lg font-semibold font-mono">
                   {fps > 0 ? fps.toFixed(1) : "—"}
                 </div>
-                <div className="text-xs text-muted-foreground">fps</div>
+                <div className="text-xs text-muted-foreground">{t('liveMonitor.fps')}</div>
               </div>
               <div className="rounded-lg bg-muted/30 border p-3 text-center">
                 <div className="text-lg font-semibold font-mono">
                   {recentEvents.length}
                 </div>
-                <div className="text-xs text-muted-foreground">events</div>
+                <div className="text-xs text-muted-foreground">{t('liveMonitor.events')}</div>
               </div>
             </div>
           </div>
 
-          {/* System Status */}
           <div className="rounded-xl border bg-card p-4 shadow-sm space-y-2.5">
-            <span className="text-sm font-semibold">System Status</span>
+            <span className="text-sm font-semibold">{t('liveMonitor.systemStatus')}</span>
             <div className="space-y-2 mt-2">
               <StatusRow
-                label="WebSocket"
+                label={t('liveMonitor.webSocket')}
                 icon={connected ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
                 status={connected}
-                value={connected ? "Connected" : "Disconnected"}
+                value={connected ? t('liveMonitor.connected') : t('liveMonitor.disconnected')}
               />
               <StatusRow
-                label="Camera"
+                label={t('liveMonitor.camera')}
                 icon={<Camera className="h-3.5 w-3.5" />}
                 status={cameraOk}
-                value={cameraOk ? "Connected" : lastHealth ? "Disconnected" : "Unknown"}
+                value={cameraOk ? t('liveMonitor.connected') : lastHealth ? t('liveMonitor.disconnected') : t('liveMonitor.unknown')}
               />
               <StatusRow
-                label="Frame Rate"
+                label={t('liveMonitor.frameRate')}
                 icon={<Timer className="h-3.5 w-3.5" />}
                 status={fps >= 25}
-                value={fps > 0 ? `${fps.toFixed(1)} fps` : "No data"}
+                value={fps > 0 ? `${fps.toFixed(1)} ${t('liveMonitor.fps')}` : t('liveMonitor.noData')}
               />
               <StatusRow
-                label="Session"
+                label={t('liveMonitor.sessionStatus')}
                 icon={<Box className="h-3.5 w-3.5" />}
                 status={isActive}
-                value={isActive ? "Running" : "Idle"}
+                value={isActive ? t('liveMonitor.running') : t('liveMonitor.idle')}
               />
             </div>
           </div>
 
-          {/* Actions */}
           <div className="rounded-xl border bg-card p-4 shadow-sm space-y-2">
-            <span className="text-sm font-semibold">Actions</span>
+            <span className="text-sm font-semibold">{t('liveMonitor.actions')}</span>
             <div className="grid grid-cols-2 gap-2 mt-2">
               {!isActive ? (
                 <Button
@@ -287,7 +286,7 @@ export default function LiveMonitorPage() {
                   onClick={() => setStartOpen(true)}
                 >
                   <Play className="h-3.5 w-3.5 mr-1.5" />
-                  Start Session
+                  {t('liveMonitor.startSession')}
                 </Button>
               ) : (
                 <Button
@@ -297,7 +296,7 @@ export default function LiveMonitorPage() {
                   onClick={() => setStopOpen(true)}
                 >
                   <Square className="h-3.5 w-3.5 mr-1.5" />
-                  Stop Session
+                  {t('liveMonitor.stopSession')}
                 </Button>
               )}
             </div>
@@ -305,7 +304,6 @@ export default function LiveMonitorPage() {
         </div>
       </div>
 
-      {/* Dialogs */}
       <SessionDialog
         open={startOpen}
         onOpenChange={setStartOpen}
@@ -321,9 +319,9 @@ export default function LiveMonitorPage() {
       <ConfirmDialog
         open={stopOpen}
         onOpenChange={setStopOpen}
-        title="Stop Session"
-        description={`Stop session "${runningSession?.name}"? The count will be saved.`}
-        confirmLabel="Stop"
+        title={t('liveMonitor.stopDialogTitle')}
+        description={t('liveMonitor.stopDialogDescription', { name: runningSession?.name })}
+        confirmLabel={t('liveMonitor.stop')}
         loading={stopSession.isPending}
         onConfirm={() => {
           if (runningSession) {
