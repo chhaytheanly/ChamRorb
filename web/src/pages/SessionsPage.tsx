@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   useReactTable,
   getCoreRowModel,
@@ -70,6 +71,7 @@ function duration(start: string, end: string | null) {
 }
 
 export default function SessionsPage() {
+  const { t } = useTranslation();
   const { data: sessions, isLoading, isError } = useSessions();
   const startSession = useStartSession();
   const stopSession = useStopSession();
@@ -82,7 +84,6 @@ export default function SessionsPage() {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [globalFilter, setGlobalFilter] = useState("");
 
-  // Dialog state
   const [startOpen, setStartOpen] = useState(false);
   const [stopTarget, setStopTarget] = useState<Session | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Session | null>(null);
@@ -97,7 +98,7 @@ export default function SessionsPage() {
             className="-ml-3 h-8"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Session
+            {t('sessions.session')}
             <ArrowUpDown className="ml-2 h-3.5 w-3.5" />
           </Button>
         ),
@@ -111,8 +112,8 @@ export default function SessionsPage() {
         ),
       }),
       col.accessor("operator", {
-        header: "Operator",
-        cell: ({ getValue }) => getValue() ?? <span className="text-muted-foreground">—</span>,
+        header: t('sessions.operator'),
+        cell: ({ getValue }) => getValue() ?? <span className="text-muted-foreground">{t('sessions.noOperator')}</span>,
       }),
       col.accessor("startTime", {
         header: ({ column }) => (
@@ -122,7 +123,7 @@ export default function SessionsPage() {
             className="-ml-3 h-8"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Started
+            {t('sessions.started')}
             <ArrowUpDown className="ml-2 h-3.5 w-3.5" />
           </Button>
         ),
@@ -137,11 +138,11 @@ export default function SessionsPage() {
         sortingFn: "datetime",
       }),
       col.accessor("endTime", {
-        header: "Duration",
+        header: t('sessions.duration'),
         cell: ({ row }) =>
           row.original.status === "running" ? (
             <span className="text-emerald-600 dark:text-emerald-400 text-xs font-medium">
-              In progress
+              {t('sessions.inProgress')}
             </span>
           ) : (
             <span>
@@ -151,7 +152,7 @@ export default function SessionsPage() {
         enableSorting: false,
       }),
       col.accessor("status", {
-        header: "Status",
+        header: t('sessions.status'),
         cell: ({ getValue }) => (
           <StatusBadge status={getValue()} pulse={getValue() === "running"} />
         ),
@@ -165,7 +166,7 @@ export default function SessionsPage() {
             className="-ml-3 h-8"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Count
+            {t('sessions.count')}
             <ArrowUpDown className="ml-2 h-3.5 w-3.5" />
           </Button>
         ),
@@ -191,24 +192,24 @@ export default function SessionsPage() {
                 <DropdownMenuItem asChild>
                   <Link to={`/live?session=${s.id}`}>
                     <Eye className="mr-2 h-4 w-4" />
-                    View Live
+                    {t('sessions.viewLive')}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
                     navigator.clipboard.writeText(s.id);
-                    toast.success("Session ID copied");
+                    toast.success(t('sessions.sessionIdCopied'));
                   }}
                 >
                   <Copy className="mr-2 h-4 w-4" />
-                  Copy ID
+                  {t('sessions.copyId')}
                 </DropdownMenuItem>
                 {s.status === "running" && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => setStopTarget(s)}>
                       <Square className="mr-2 h-4 w-4" />
-                      Stop Session
+                      {t('sessions.stopSession')}
                     </DropdownMenuItem>
                   </>
                 )}
@@ -218,7 +219,7 @@ export default function SessionsPage() {
                   onClick={() => setDeleteTarget(s)}
                 >
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Delete
+                  {t('sessions.delete')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -226,7 +227,7 @@ export default function SessionsPage() {
         },
       }),
     ],
-    []
+    [t]
   );
 
   const table = useReactTable({
@@ -318,44 +319,41 @@ export default function SessionsPage() {
           fontStyle: "bold",
         },
       ],
-    }).catch(() => {
-      // Error is already handled and toasted inside the service
-    });
+    }).catch(() => {});
   }
 
   return (
     <div className="p-6 space-y-5 max-w-7xl mx-auto">
       <PageHeader
-        title="Sessions"
-        description="Manage and monitor all counting sessions"
+        title={t('sessions.title')}
+        description={t('sessions.description')}
         actions={
           <>
             {(sessions?.length ?? 0) > 0 && (
               <>
               <Button variant="outline" size="sm" onClick={handleExportCsv}>
                 <Download className="h-3.5 w-3.5 mr-1.5" />
-                Export CSV
+                {t('sessions.exportCsv')}
               </Button>
               <Button variant="outline" size="sm" onClick={handleExportPdf}>
                   <FileText className="h-3.5 w-3.5 mr-1.5" />
-                  Export PDF
+                  {t('sessions.exportPdf')}
               </Button>
               </>
             )}
             <Button onClick={() => setStartOpen(true)} size="sm">
               <Play className="h-3.5 w-3.5 mr-1.5" />
-              New Session
+              {t('sessions.newSession')}
             </Button>
           </>
         }
       />
 
-      {/* Toolbar */}
       <div className="flex items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
-            placeholder="Search sessions..."
+            placeholder={t('sessions.searchPlaceholder')}
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             className="pl-8 h-8 text-sm"
@@ -384,12 +382,11 @@ export default function SessionsPage() {
               }
             }}
           >
-            Active only
+            {t('sessions.activeOnly')}
           </Button>
         </div>
       </div>
 
-      {/* Table */}
       <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
         <Table>
           <TableHeader>
@@ -415,7 +412,7 @@ export default function SessionsPage() {
             ) : isError ? (
               <TableRow>
                 <TableCell colSpan={7} className="text-center py-16 text-muted-foreground text-sm">
-                  Failed to load sessions. Is the API running?
+                  {t('sessions.errorLoading')}
                 </TableCell>
               </TableRow>
             ) : table.getRowModel().rows.length === 0 ? (
@@ -424,12 +421,12 @@ export default function SessionsPage() {
                   <div className="space-y-2">
                     <Plus className="h-8 w-8 mx-auto text-muted-foreground/30" />
                     <p className="text-sm text-muted-foreground">
-                      No sessions found.{" "}
+                      {t('sessions.noSessionsFound')}{" "}
                       <button
                         className="underline underline-offset-2 hover:text-foreground"
                         onClick={() => setStartOpen(true)}
                       >
-                        Start one
+                        {t('sessions.startOne')}
                       </button>
                     </p>
                   </div>
@@ -453,11 +450,10 @@ export default function SessionsPage() {
         </Table>
       </div>
 
-      {/* Pagination */}
       {!isLoading && table.getPageCount() > 1 && (
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground text-xs">
-            {table.getFilteredRowModel().rows.length} session(s) total
+            {t('sessions.sessionCountTotal', { n: table.getFilteredRowModel().rows.length })}
           </span>
           <div className="flex items-center gap-2">
             <Button
@@ -470,8 +466,7 @@ export default function SessionsPage() {
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <span className="text-xs text-muted-foreground">
-              Page {table.getState().pagination.pageIndex + 1} of{" "}
-              {table.getPageCount()}
+              {t('sessions.pageXofY', { x: table.getState().pagination.pageIndex + 1, y: table.getPageCount() })}
             </span>
             <Button
               variant="outline"
@@ -486,7 +481,6 @@ export default function SessionsPage() {
         </div>
       )}
 
-      {/* Dialogs */}
       <SessionDialog
         open={startOpen}
         onOpenChange={setStartOpen}
@@ -502,9 +496,9 @@ export default function SessionsPage() {
       <ConfirmDialog
         open={!!stopTarget}
         onOpenChange={(o) => !o && setStopTarget(null)}
-        title="Stop Session"
-        description={`Stop counting session "${stopTarget?.name}"? The count will be saved.`}
-        confirmLabel="Stop Session"
+        title={t('sessions.stopDialogTitle')}
+        description={t('sessions.stopDialogDescription', { name: stopTarget?.name })}
+        confirmLabel={t('sessions.stopDialogConfirm')}
         loading={stopSession.isPending}
         onConfirm={() => {
           if (stopTarget) {
@@ -518,9 +512,9 @@ export default function SessionsPage() {
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(o) => !o && setDeleteTarget(null)}
-        title="Delete Session"
-        description={`Permanently delete session "${deleteTarget?.name}" and all its events? This cannot be undone.`}
-        confirmLabel="Delete"
+        title={t('sessions.deleteDialogTitle')}
+        description={t('sessions.deleteDialogDescription', { name: deleteTarget?.name })}
+        confirmLabel={t('sessions.deleteDialogConfirm')}
         destructive
         loading={deleteSession.isPending}
         onConfirm={() => {

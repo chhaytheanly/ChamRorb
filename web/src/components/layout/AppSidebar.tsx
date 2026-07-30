@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import {
   Sidebar,
   SidebarContent,
@@ -24,15 +25,16 @@ import { Link, useLocation } from "react-router-dom"
 import { useAuth } from "@/providers/AuthProvider"
 
 const navItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Sessions", url: "/sessions", icon: List },
-  { title: "Live Monitor", url: "/live", icon: Activity },
-  { title: "Events", url: "/events", icon: ShieldAlert },
-  { title: "Health", url: "/health", icon: HeartPulse },
-  { title: "Settings", url: "/settings", icon: Settings },
+  { titleKey: "sidebar.dashboard", url: "/", icon: LayoutDashboard },
+  { titleKey: "sidebar.sessions", url: "/sessions", icon: List },
+  { titleKey: "sidebar.liveMonitor", url: "/live", icon: Activity },
+  { titleKey: "sidebar.events", url: "/events", icon: ShieldAlert },
+  { titleKey: "sidebar.health", url: "/health", icon: HeartPulse },
+  { titleKey: "sidebar.settings", url: "/settings", icon: Settings },
 ]
 
 export function AppSidebar() {
+  const { t } = useTranslation()
   const location = useLocation()
   const { user, logout } = useAuth()
 
@@ -45,24 +47,24 @@ export function AppSidebar() {
       <SidebarHeader className="h-14 flex items-center border-b px-4 font-semibold tracking-tight">
         <div className="flex items-center gap-2 overflow-hidden translate-y-1">
           <div className="h-8 w-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
-            <img src="/aifarm_logo.jpg" alt="Cham Rorb" className="h-full w-full object-contain" />
+            <img src="/aifarm_logo.jpg" alt={t('sidebar.brand')} className="h-full w-full object-contain" />
           </div>
           <span className="truncate group-data-[collapsible=icon]:hidden font-preahvihear">
-            Cham Rorb - ចាំរាប់
+            {t('sidebar.brand')}
           </span>
         </div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Menu</SidebarGroupLabel>
+          <SidebarGroupLabel>{t('sidebar.menu')}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {navItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={location.pathname === item.url} tooltip={item.title}>
+                <SidebarMenuItem key={item.titleKey}>
+                  <SidebarMenuButton asChild isActive={location.pathname === item.url} tooltip={t(item.titleKey)}>
                     <Link to={item.url}>
                       <item.icon />
-                      <span>{item.title}</span>
+                      <span>{t(item.titleKey)}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -80,7 +82,7 @@ export function AppSidebar() {
               </Avatar>
               <div className="flex flex-col text-left group-data-[collapsible=icon]:hidden">
                 <span className="text-sm font-medium truncate max-w-[130px]">
-                  {user?.email?.split("@")[0] || "User"}
+                  {user?.email?.split("@")[0] || t('sidebar.user')}
                 </span>
                 <span className="text-xs text-muted-foreground truncate max-w-[130px]">
                   {user?.email || ""}
@@ -89,11 +91,11 @@ export function AppSidebar() {
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="top" className="w-48">
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+            <DropdownMenuLabel>{t('sidebar.myAccount')}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={logout} className="cursor-pointer text-destructive focus:text-destructive">
               <LogOut className="mr-2 h-4 w-4" />
-              Log out
+              {t('sidebar.logout')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

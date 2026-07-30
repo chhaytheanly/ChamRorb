@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Activity,
   Box,
@@ -29,6 +30,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { sessionKeys } from "@/hooks/useSessions";
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const { connected, lastHealth, liveCount, lastEventTime, recentEvents, liveSessionId } =
     useWebSocket();
   const { data: sessions, isLoading: sessionsLoading } = useSessions();
@@ -39,7 +41,6 @@ export default function DashboardPage() {
     [sessions]
   );
 
-  // Build count-over-time chart data from recent events (last 20)
   const countChartData = useMemo(() => {
     const reversed = [...recentEvents].reverse();
     return reversed.map((e, i) => ({
@@ -48,7 +49,6 @@ export default function DashboardPage() {
     }));
   }, [recentEvents]);
 
-  // Fake FPS history from lastHealth
   const fpsValue = lastHealth?.fps ?? 0;
 
   const totalSessions = sessions?.length ?? 0;
@@ -58,8 +58,8 @@ export default function DashboardPage() {
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
       <PageHeader
-        title="Dashboard"
-        description="Real-time overview of the fastener counting system"
+        title={t('dashboard.title')}
+        description={t('dashboard.description')}
         actions={
           <Button
             variant="outline"
@@ -69,15 +69,14 @@ export default function DashboardPage() {
             }
           >
             <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-            Refresh
+            {t('dashboard.refresh')}
           </Button>
         }
       />
 
-      {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <MetricCard
-          label="Active Session"
+          label={t('dashboard.activeSession')}
           value={
             runningSession ? (
               <span className="text-xl font-semibold truncate block">
@@ -85,7 +84,7 @@ export default function DashboardPage() {
               </span>
             ) : (
               <span className="text-muted-foreground text-base font-normal">
-                None
+                {t('dashboard.none')}
               </span>
             )
           }
@@ -93,7 +92,7 @@ export default function DashboardPage() {
             runningSession ? (
               <StatusBadge status="running" />
             ) : (
-              <StatusBadge status="stopped" label="Idle" pulse={false} />
+              <StatusBadge status="stopped" label={t('dashboard.idle')} pulse={false} />
             )
           }
           icon={<Box className="h-4 w-4" />}
@@ -102,85 +101,84 @@ export default function DashboardPage() {
         />
 
         <MetricCard
-          label="Live Count"
+          label={t('dashboard.liveCount')}
           value={liveCount.toLocaleString()}
           sub={
             lastEventTime
-              ? `Last: ${formatDistanceToNow(new Date(lastEventTime), { addSuffix: true })}`
-              : "No events yet"
+              ? t('dashboard.last', { time: formatDistanceToNow(new Date(lastEventTime), { addSuffix: true }) })
+              : t('dashboard.noEventsYet')
           }
           icon={<TrendingUp className="h-4 w-4" />}
         />
 
         <MetricCard
-          label="Frame Rate"
+          label={t('dashboard.frameRate')}
           value={
             fpsValue > 0 ? (
               <span>
                 {fpsValue.toFixed(1)}
                 <span className="text-sm font-normal text-muted-foreground ml-1">
-                  fps
+                  {t('dashboard.fps')}
                 </span>
               </span>
             ) : (
               <span className="text-muted-foreground text-base">—</span>
             )
           }
-          sub={fpsValue > 0 ? (fpsValue >= 30 ? "Good" : "Degraded") : "No data"}
+          sub={fpsValue > 0 ? (fpsValue >= 30 ? t('dashboard.good') : t('dashboard.degraded')) : t('dashboard.noData')}
           icon={<Cpu className="h-4 w-4" />}
         />
 
         <MetricCard
-          label="Camera"
+          label={t('dashboard.camera')}
           value={
             <StatusBadge
               status={lastHealth?.camera === true}
-              label={lastHealth?.camera ? "Connected" : "Disconnected"}
+              label={lastHealth?.camera ? t('dashboard.connected') : t('dashboard.disconnected')}
               pulse={lastHealth?.camera === true}
             />
           }
-          sub={connected ? "Stream active" : "No stream"}
+          sub={connected ? t('dashboard.streamActive') : t('dashboard.noStream')}
           icon={<Camera className="h-4 w-4" />}
         />
 
         <MetricCard
-          label="WebSocket"
+          label={t('dashboard.webSocket')}
           value={
             <StatusBadge
               status={connected ? "online" : "offline"}
-              label={connected ? "Connected" : "Disconnected"}
+              label={connected ? t('dashboard.connected') : t('dashboard.disconnected')}
             />
           }
-          sub={connected ? "Real-time updates active" : "Reconnecting..."}
+          sub={connected ? t('dashboard.realTimeUpdatesActive') : t('dashboard.reconnecting')}
           icon={<Radio className="h-4 w-4" />}
         />
       </div>
 
-      {/* Secondary stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
-          label="Total Sessions"
+          label={t('dashboard.totalSessions')}
           value={totalSessions}
-          sub={`${stoppedSessions} completed`}
+          sub={t('dashboard.completed', { n: stoppedSessions })}
           icon={<Activity className="h-4 w-4" />}
           loading={sessionsLoading}
         />
         <MetricCard
-          label="Total Fasteners"
+          label={t('dashboard.totalFasteners')}
           value={totalFasteners.toLocaleString()}
-          sub="All sessions combined"
+          sub={t('dashboard.allSessionsCombined')}
           icon={<Box className="h-4 w-4" />}
           loading={sessionsLoading}
         />
         <MetricCard
-          label="Running Sessions"
+          label={t('dashboard.runningSessions')}
           value={sessions?.filter((s) => s.status === "running").length ?? 0}
-          sub="Currently active"
+          sub={t('dashboard.currentlyActive')}
           icon={<Activity className="h-4 w-4" />}
           loading={sessionsLoading}
         />
         <MetricCard
-          label="Last Event"
+          label={t('dashboard.lastEvent')}
           value={
             lastEventTime ? (
               <span className="text-lg">
@@ -193,20 +191,18 @@ export default function DashboardPage() {
           sub={
             lastEventTime
               ? formatDistanceToNow(new Date(lastEventTime), { addSuffix: true })
-              : "No events"
+              : t('dashboard.noEvents')
           }
           icon={<Clock className="h-4 w-4" />}
         />
       </div>
 
-      {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Count Over Time */}
         <div className="rounded-xl border bg-card p-5 shadow-sm">
           <div className="mb-4">
-            <h3 className="font-semibold text-sm">Count Events</h3>
+            <h3 className="font-semibold text-sm">{t('dashboard.countEvents')}</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Last {recentEvents.length} detection events
+              {t('dashboard.lastDetectionEvents', { n: recentEvents.length })}
             </p>
           </div>
           {countChartData.length > 0 ? (
@@ -258,18 +254,17 @@ export default function DashboardPage() {
           ) : (
             <div className="h-[200px] flex items-center justify-center">
               <p className="text-sm text-muted-foreground">
-                Waiting for events...
+                {t('dashboard.waitingForEvents')}
               </p>
             </div>
           )}
         </div>
 
-        {/* Sessions Overview */}
         <div className="rounded-xl border bg-card p-5 shadow-sm">
           <div className="mb-4">
-            <h3 className="font-semibold text-sm">Recent Sessions</h3>
+            <h3 className="font-semibold text-sm">{t('dashboard.recentSessions')}</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Latest counting sessions
+              {t('dashboard.latestCountingSessions')}
             </p>
           </div>
           {sessionsLoading ? (
@@ -306,13 +301,12 @@ export default function DashboardPage() {
             </div>
           ) : (
             <div className="h-[200px] flex items-center justify-center">
-              <p className="text-sm text-muted-foreground">No sessions yet</p>
+              <p className="text-sm text-muted-foreground">{t('dashboard.noSessionsYet')}</p>
             </div>
           )}
         </div>
       </div>
 
-      {/* Live Session Details */}
       {(runningSession || liveSessionId) && (
         <div className="rounded-xl border bg-card p-5 shadow-sm">
           <div className="flex items-center gap-2 mb-4">
@@ -321,34 +315,34 @@ export default function DashboardPage() {
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
             </span>
             <h3 className="font-semibold text-sm">
-              Live — {runningSession?.name ?? liveSessionId}
+              {t('dashboard.live')} — {runningSession?.name ?? liveSessionId}
             </h3>
             <span className="text-xs text-muted-foreground ml-auto">
-              {liveCount} fasteners counted this session
+              {t('dashboard.fastenersCountedThisSession', { n: liveCount })}
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
             <div className="rounded-lg bg-muted/30 border p-3 text-center">
               <div className="text-2xl font-bold font-mono">{liveCount}</div>
-              <div className="text-xs text-muted-foreground mt-1">Count</div>
+              <div className="text-xs text-muted-foreground mt-1">{t('dashboard.count')}</div>
             </div>
             <div className="rounded-lg bg-muted/30 border p-3 text-center">
               <div className="text-2xl font-bold font-mono">
                 {fpsValue > 0 ? fpsValue.toFixed(1) : "—"}
               </div>
-              <div className="text-xs text-muted-foreground mt-1">FPS</div>
+              <div className="text-xs text-muted-foreground mt-1">{t('dashboard.fps')}</div>
             </div>
             <div className="rounded-lg bg-muted/30 border p-3 text-center">
               <div className="flex justify-center">
                 <StatusBadge status={lastHealth?.camera === true} />
               </div>
-              <div className="text-xs text-muted-foreground mt-1">Camera</div>
+              <div className="text-xs text-muted-foreground mt-1">{t('dashboard.camera')}</div>
             </div>
             <div className="rounded-lg bg-muted/30 border p-3 text-center">
               <div className="flex justify-center">
-                <StatusBadge status={connected ? "online" : "offline"} label={connected ? "Live" : "Offline"} />
+                <StatusBadge status={connected ? "online" : "offline"} label={connected ? t('dashboard.live') : t('dashboard.offline')} />
               </div>
-              <div className="text-xs text-muted-foreground mt-1">Stream</div>
+              <div className="text-xs text-muted-foreground mt-1">{t('dashboard.stream')}</div>
             </div>
           </div>
         </div>

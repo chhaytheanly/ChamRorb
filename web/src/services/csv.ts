@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import i18n from "@/i18n";
 
 export interface CsvColumn<T> {
   header: string;
@@ -40,7 +41,7 @@ export async function exportRowsToCsv<T>(
 
   try {
     if (rows.length === 0) {
-      toast.warning("No rows to export");
+      toast.warning(i18n.t('services.csv.noRows'));
       return;
     }
 
@@ -56,11 +57,11 @@ export async function exportRowsToCsv<T>(
     URL.revokeObjectURL(url);
 
     toast.success(
-      `${rows.length} row${rows.length === 1 ? "" : "s"} exported to ${filename}`
+      i18n.t('services.csv.exported', { n: rows.length, filename })
     );
     opts.onSuccess?.(rows.length);
   } catch (err) {
-    toast.error("Failed to export CSV");
+    toast.error(i18n.t('services.csv.failed'));
     opts.onError?.(err);
     throw err;
   }

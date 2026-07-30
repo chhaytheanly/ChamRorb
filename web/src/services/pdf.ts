@@ -2,6 +2,7 @@ import type { ExportPdfOptions, RgbColor } from "@/types";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { toast } from "sonner";
+import i18n from "@/i18n";
 
 
 const DEFAULT_BRAND: RgbColor = [29, 78, 216]; // royal blue
@@ -56,7 +57,7 @@ export async function exportRowsToPdf<T>(
     `report-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.pdf`;
   try {
     if (opts.rows.length === 0) {
-      toast.warning("No rows to export");
+      toast.warning(i18n.t('services.pdf.noRows'));
       return;
     }
 
@@ -237,11 +238,11 @@ export async function exportRowsToPdf<T>(
 
     opts.customize?.(doc);
     doc.save(filename);
-    toast.success(`${opts.rows.length} rows exported`);
+    toast.success(i18n.t('services.pdf.exported', { n: opts.rows.length }));
     opts.onSuccess?.(opts.rows.length);
   } catch (err) {
     console.error("PDF export failed:", err);
-    toast.error("Failed to export PDF");
+    toast.error(i18n.t('services.pdf.failed'));
     opts.onError?.(err);
     throw err;
   }
