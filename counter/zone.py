@@ -36,6 +36,7 @@ class ZoneCounter(BaseCounter):
         self.total_count = 0
         self.frame_count = 0
         self.tracked_objects: dict[int, dict] = {}
+        self.names: dict = {}
 
     def _point_in_zone(self, pt) -> bool:
         return cv2.pointPolygonTest(
@@ -43,6 +44,9 @@ class ZoneCounter(BaseCounter):
             (float(pt[0]), float(pt[1])),
             False,
         ) >= 0
+
+    def _class_name(self, class_id: int) -> str:
+        return str(self.names.get(class_id, f"class{class_id}"))
 
     def update(self, detections: sv.Detections) -> int:
         self.frame_count += 1
@@ -59,6 +63,8 @@ class ZoneCounter(BaseCounter):
                 cy = int((y1 + y2) / 2)
                 inside = self._point_in_zone((cx, cy))
 
+                class_name = self._class_name(int(detections.class_id[idx])) if detections.class_id is not None else ""
+
                 if track_id not in self.tracked_objects:
                     self.tracked_objects[track_id] = {
                         "state": "outside",
@@ -69,6 +75,7 @@ class ZoneCounter(BaseCounter):
                         "cx": cx,
                         "cy": cy,
                         "x1": int(x1), "y1": int(y1), "x2": int(x2), "y2": int(y2),
+                        "class_name": class_name,
                     }
                 else:
                     self.tracked_objects[track_id]["last_seen"] = self.frame_count
@@ -136,7 +143,8 @@ class ZoneCounter(BaseCounter):
                     cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
                     cv2.circle(frame, (cx, cy), 5, center_color, -1)
                     if track_id >= 0:
-                        cv2.putText(frame, f"ID:{track_id}", (int(x1), int(y1) - 10),
+                        class_name = self._class_name(int(tracks.class_id[idx])) if tracks.class_id is not None else ""
+                        cv2.putText(frame, f"ID:{track_id} {class_name}", (int(x1), int(y1) - 10),
                                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
                     state = self.tracked_objects.get(track_id, {}).get("state", "unknown") if track_id >= 0 else ""
                     cv2.putText(frame, state, (cx - 20, cy + 20),
@@ -151,7 +159,8 @@ class ZoneCounter(BaseCounter):
 
                 cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
                 cv2.circle(frame, (cx, cy), 5, center_color, -1)
-                cv2.putText(frame, f"ID:{tid}", (x1, y1 - 10),
+                class_name = obj.get("class_name", "")
+                cv2.putText(frame, f"ID:{tid} {class_name}", (x1, y1 - 10),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
                 cv2.putText(frame, state, (cx - 20, cy + 20),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, center_color, 2)

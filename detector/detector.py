@@ -13,6 +13,7 @@ class Detector:
     def __init__(self, cfg, engine):
 
         self.engine = engine
+        self.names = getattr(engine, "names", {})
 
         self.pre = Preprocessor(
             img_size=cfg.img_size,

@@ -59,6 +59,8 @@ class VisionThread(QThread):
         else:
             raise ValueError(f"Unsupported counter mode: {cnt_cfg.mode}")
 
+        counter.names = detector.names
+
         if not hasattr(counter, "publisher"):
             counter.publisher = publisher
 

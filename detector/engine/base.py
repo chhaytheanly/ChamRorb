@@ -7,3 +7,7 @@ class BaseEngine(ABC):
     @abstractmethod
     def infer(self, frame: np.ndarray):
         pass
+
+    @property
+    def names(self) -> dict:
+        return {}

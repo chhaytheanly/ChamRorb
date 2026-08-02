@@ -15,6 +15,10 @@ class UltralyticsEngine(BaseEngine):
         self.iou = kwargs.get("iou_threshold", 0.45)
         self.img_size = kwargs.get("img_size", 0)
 
+    @property
+    def names(self) -> dict:
+        return dict(getattr(self.model, "names", {}))
+
     def infer(self, frame):
         kwargs = dict(conf=self.conf, iou=self.iou, verbose=False, device=self.device)
         if self.img_size > 0:

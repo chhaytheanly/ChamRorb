@@ -6,6 +6,12 @@ from state.runtime import RuntimeState
 
 runtime = RuntimeState()
 
+"""
+    This script is implemented to stream the camera 
+    feed to a web browser using MJPEG format.
+    
+    ** Noted: Not recommended for production use, as it is not optimized for performance. **
+"""
 
 class StreamHandler(BaseHTTPRequestHandler):
     def do_GET(self):
