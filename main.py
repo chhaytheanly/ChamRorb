@@ -92,6 +92,8 @@ def main():
     else:
         raise ValueError(f"Unsupported counter mode: {cnt_cfg.mode}")
 
+    counter.names = detector.names
+
     runtime = RuntimeState()
     publisher = RedisPublisher()
 
