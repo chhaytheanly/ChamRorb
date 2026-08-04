@@ -44,105 +44,15 @@ They communicate through **Redis Pub/Sub**, ensuring the vision engine runs at m
 
 ---
 
-## Project Structure
-
-```
-pyfarm_jetson/
-|
-|-- main.py                     # Python entry point (camera loop)
-|
-|-- camera/
-|   |-- realsense.py            # Intel RealSense D400 camera driver
-|
-|-- configs/
-|   |-- camera.yaml             # Camera resolution, FPS settings
-|   |-- counter.yaml            # Counting zone polygon, mode selection
-|   |-- detector.yaml           # YOLO model path, confidence, device
-|   |-- tracker.yaml            # ByteTrack tracking parameters
-|   |-- logging.yaml            # Python logging configuration
-|   |-- schema.py               # Pydantic config validation schemas
-|
-|-- counter/
-|   |-- base.py                 # Abstract base counter class
-|   |-- zone.py                 # Polygon zone counter (primary)
-|   |-- line.py                 # Line crossing counter (alternative)
-|   |-- polygon.py              # Supervision polygon counter (alternative)
-|
-|-- detector/
-|   |-- factory.py              # Detector builder (loads from config)
-|   |-- detector.py             # Main detector wrapper
-|   |-- base.py                 # Abstract base detector
-|   |-- engine/
-|   |   |-- ultralytics.py      # Ultralytics YOLO engine
-|   |   |-- base.py             # Abstract engine base
-|   |-- preprocess/
-|       |-- preprocess.py       # Image preprocessing pipeline
-|       |-- postprocess.py      # Detection postprocessing
-|       |-- obb_to_aabb.py      # Oriented BB to axis-aligned BB converter
-|
-|-- trackers/
-|   |-- byte_track.py           # ByteTrack wrapper using Supervision
-|
-|-- events/                     # Redis event publishing (Phase 2)
-|   |-- publisher.py            # RedisPublisher class
-|   |-- schemas.py              # CountEvent, HealthEvent dataclasses
-|
-|-- state/                      # Runtime state management (Phase 2)
-|   |-- runtime.py              # RuntimeState singleton + Redis subscriber
-|
-|-- utils/
-|   |-- logger.py               # Structured logging setup
-|   |-- fps.py                  # FPS calculation utilities
-|   |-- color.py                # Color constants
-|
-|-- models/                     # YOLO/ONNX model weights
-|   |-- pyfarm_detection_v1.onnx
-|   |-- rt_detr_v0.onnx
-|
-|-- api/                        # Express.js REST API (Phase 3)
-|   |-- src/
-|   |   |-- server.ts           # Entry point (Express + WebSocket + Redis)
-|   |   |-- app.ts              # Express app configuration and routes
-|   |   |-- db/
-|   |   |   |-- prisma.ts       # Prisma client singleton
-|   |   |-- modules/
-|   |       |-- websocket.ts    # WebSocket gateway (broadcasts to frontend)
-|   |       |-- routes/
-|   |       |   |-- session.routes.ts   # REST endpoints for sessions
-|   |       |-- services/
-|   |           |-- session.service.ts  # Session CRUD operations
-|   |           |-- event.service.ts    # Count event + health persistence
-|   |           |-- redis.service.ts    # Redis pub/sub bridge
-|   |-- prisma/
-|   |   |-- schema.prisma       # Database schema (Session, CountEvent, SystemHealth)
-|   |-- .env                    # DATABASE_URL and environment config
-|   |-- package.json
-|   |-- tsconfig.json
-|
-|-- docker/
-|   |-- Dockerfile.dev
-|   |-- Dockerfile.prod
-|-- docker-compose.yml          # PostgreSQL + pgAdmin containers
-|-- nginx/
-|   |-- nginx.d.conf            # Reverse proxy config (production)
-|
-|-- docs/
-|   |-- SETUP.md                # Full implementation specification
-```
-
----
-
 ## Prerequisites
 
-| Dependency       | Version   | Purpose                          |
-|------------------|-----------|----------------------------------|
-| Python           | >= 3.12   | Vision engine runtime            |
-| Node.js / Bun    | >= 18     | API server runtime               |
-| Redis            | >= 7.0    | Message broker (Pub/Sub)         |
-| PostgreSQL       | >= 16     | Session and event database       |
-| Docker & Compose | >= 24     | Database containers              |
-| NVIDIA CUDA      | >= 11.8   | GPU inference (Jetson / desktop) |
-| Intel RealSense SDK | >= 2.50 | Camera driver (librealsense)   |
+| Dependency                    | Version   | Purpose                          |
+|-------------------------------|-----------|----------------------------------|
+| Python                        | >= 3.12   | Vision engine runtime            |
+| Node.js / Bun                 | >= 18     | API server runtime               |
+| Docker & Compose              | >= 24     | Database containers              |
+| NVIDIA CUDA (if avalaible)    | >= 11.8   | GPU inference (Jetson / desktop) |
+| Intel RealSense SDK (Optional)| >= 2.50   | Camera driver (librealsense)     |
 
 ---
 
@@ -155,36 +65,25 @@ git clone <repository-url>
 cd pyfarm_jetson
 ```
 
-### 2. Start the Database (PostgreSQL + pgAdmin)
+### 2. Start the System (Automatics Set Up)
 
-The project uses Docker Compose to run PostgreSQL and pgAdmin.
+For **Windows** user, You need to have the Git Bash so, you can run the automate script below:
 
 ```bash
-docker compose up -d
+./install.sh
 ```
+
+Run this command, It will guide and install all the requirements until the Full Application Starts.
 
 This starts:
 - **PostgreSQL** on `localhost:5432` (user: `postgres`, password: `postgres`, db: `pyfarm`)
 - **pgAdmin** on `localhost:8080` (email: `pyfarm@aifarm.com`, password: `pyfarm@2026`)
+- **Redis** is automatically settle up.
+- **API** on `localhost:3000`
+- **Web** on `localhost:5173`
+- **Desktop App** on your GUI
 
-### 3. Install and Start Redis
-
-Redis is the message broker between the Python engine and the API.
-
-```bash
-# Ubuntu / Debian / Jetson
-sudo apt-get update
-sudo apt-get install redis-server -y
-sudo systemctl start redis-server
-sudo systemctl enable redis-server
-
-# Verify
-redis-cli ping
-# Expected output: PONG
-```
-
-### 4. Setup the Python Vision Engine
-
+### 3. Manual Set up (Do the step one by one)
 ```bash
 # Create and activate virtual environment
 python3 -m venv .venv
@@ -209,7 +108,7 @@ pip install -e .
 | pydantic        | Config schema validation             |
 | redis           | Redis Pub/Sub client                 |
 
-### 5. Setup the Express API
+### 4. Setup the Express API
 
 ```bash
 cd api
@@ -226,6 +125,12 @@ npx prisma generate
 npx prisma db push
 ```
 
+Then, Seed the some dataset so the Web Page can be used. (A must)
+
+```bash
+bun run src/db/seed/index.ts
+```
+
 #### API Environment Variables
 
 Edit `api/.env` to match your PostgreSQL connection:
@@ -240,33 +145,16 @@ If your PostgreSQL is running inside Docker (default), the above URL is already 
 
 ## Running the System
 
-You need **three terminals** (or use a process manager like `pm2`).
-
-### Terminal 1: Redis (if not running as a service)
+For **Linux/Mac** OS, Run this:
 
 ```bash
-redis-server
+uv run tmux.py
 ```
 
-### Terminal 2: Start the API Server
+For **Windows** OS, Run this:
 
 ```bash
-cd api
-bun run src/server.ts
-```
-
-Expected output:
-```
-WebSocket Server initialized
-Server is running on http://localhost:3000
-Connected to Redis Pub/Sub
-```
-
-### Terminal 3: Start the Python Vision Engine
-
-```bash
-source .venv/bin/activate
-python main.py
+uv run starter.py
 ```
 
 #### Python CLI Arguments
@@ -576,13 +464,6 @@ To connect to the database in pgAdmin:
 ---
 
 ## Troubleshooting
-
-### Redis Connection Refused (`ECONNREFUSED 127.0.0.1:6379`)
-
-Redis is not running. Start it:
-```bash
-sudo systemctl start redis-server
-```
 
 ### Prisma: Cannot find module `@prisma/client`
 
