@@ -11,7 +11,7 @@ cd web && bun run dev
 
 tmux split-window -v -t Cham-Rorb '
 source .venv/bin/activate &&
-uv run python -m application.main --source realsense
+uv run python -m application.main --source 0
 '
 
 tmux select-layout -t Cham-Rorb tiled

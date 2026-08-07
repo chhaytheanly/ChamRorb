@@ -1,5 +1,5 @@
 import prisma from "../prisma";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 
 const ROLES = [
   { name: "admin", description: "Full access to all features" },
