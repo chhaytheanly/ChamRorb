@@ -1,4 +1,4 @@
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import { JwtService } from "./jwt.service";
 import prisma from "../../db/prisma";
 
