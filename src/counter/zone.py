@@ -3,14 +3,14 @@ import time
 import cv2
 import numpy as np
 import supervision as sv
-from state.runtime import RuntimeState
-from configs.schema import CounterConfig, CameraConfig
-from counter.base import BaseCounter
+from src.state.runtime import RuntimeState
+from src.configs.schema import CounterConfig, CameraConfig
+from src.counter.base import BaseCounter
 
 
 class ZoneCounter(BaseCounter):
 
-    def __init__(self, config_path: str = "configs/counter.yaml", camera_config_path: str = "configs/camera.yaml"):
+    def __init__(self, config_path: str = "src/configs/counter.yaml", camera_config_path: str = "src/configs/camera.yaml"):
         with open(config_path) as f:
             cfg = CounterConfig(**yaml.safe_load(f))
             

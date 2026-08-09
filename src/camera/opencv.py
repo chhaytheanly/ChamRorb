@@ -3,8 +3,8 @@ import cv2
 import numpy as np
 import threading
 
-from camera.base import Camera
-from utils.logger import setup_logger
+from src.camera.base import Camera
+from src.utils.logger import setup_logger
 
 logger = setup_logger("Camera (OpenCV)")
 

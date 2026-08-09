@@ -2,7 +2,7 @@ import threading
 import cv2
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import time
-from state.runtime import RuntimeState
+from src.state.runtime import RuntimeState
 
 runtime = RuntimeState()
 

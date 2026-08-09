@@ -474,7 +474,7 @@ def make_nested_form(
                 wl.addWidget(sub_label2)
                 _build_nested(f, it, instance, wl, getters)
 
-            create_btn = qfluentwidgets.PushButton(f"+ {sub_title}")
+            create_btn = PushButton(f"+ {sub_title}")
             create_btn.setFixedHeight(28)
             create_btn.setFixedWidth(140)
             create_btn.setStyleSheet(

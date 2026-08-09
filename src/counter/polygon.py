@@ -1,13 +1,13 @@
 import yaml
 import supervision as sv
 import numpy as np
-from counter.base import BaseCounter
-from configs.schema import CounterConfig
+from src.counter.base import BaseCounter
+from src.configs.schema import CounterConfig
 
 
 class PolygonCounter(BaseCounter):
 
-    def __init__(self, config_path: str = "configs/counter.yaml"):
+    def __init__(self, config_path: str = "src/configs/counter.yaml"):
         with open(config_path, 'r') as f:
             cfg = CounterConfig(**yaml.safe_load(f))
             

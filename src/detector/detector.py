@@ -4,8 +4,8 @@ import cv2
 import numpy as np
 import supervision as sv
 
-from detector.preprocess.preprocess import Preprocessor
-from detector.preprocess.postprocess import Postprocessor
+from src.detector.preprocess.preprocess import Preprocessor
+from src.detector.preprocess.postprocess import Postprocessor
 
 
 class Detector:

@@ -10,15 +10,15 @@ import yaml
 from PyQt6.QtCore import QThread, pyqtSignal
 from PyQt6.QtGui import QImage
 
-from camera.factory import create_camera
-from configs.schema import CounterConfig, DetectorConfig, TrackerConfig
-from counter.line import LineCounter
-from counter.polygon import PolygonCounter
-from counter.zone import ZoneCounter
-from detector.factory import build_detector
-from events.publisher import RedisPublisher
-from state.runtime import RuntimeState
-from trackers.byte_track import ByteTrackWrapper
+from src.camera.factory import create_camera
+from src.configs.schema import CounterConfig, DetectorConfig, TrackerConfig
+from src.counter.line import LineCounter
+from src.counter.polygon import PolygonCounter
+from src.counter.zone import ZoneCounter
+from src.detector.factory import build_detector
+from src.events.publisher import RedisPublisher
+from src.state.runtime import RuntimeState
+from src.trackers.byte_track import ByteTrackWrapper
 
 
 class VisionThread(QThread):
@@ -43,19 +43,19 @@ class VisionThread(QThread):
         return schema_class(**raw)
 
     def _build_pipeline(self, publisher):
-        det_cfg = self._load_config("configs/detector.yaml", DetectorConfig)
-        trk_cfg = self._load_config("configs/tracker.yaml", TrackerConfig)
-        cnt_cfg = self._load_config("configs/counter.yaml", CounterConfig)
+        det_cfg = self._load_config("src/configs/detector.yaml", DetectorConfig)
+        trk_cfg = self._load_config("src/configs/tracker.yaml", TrackerConfig)
+        cnt_cfg = self._load_config("src/configs/counter.yaml", CounterConfig)
 
-        detector = build_detector("configs/detector.yaml")
-        tracker = ByteTrackWrapper("configs/tracker.yaml")
+        detector = build_detector("src/configs/detector.yaml")
+        tracker = ByteTrackWrapper("src/configs/tracker.yaml")
 
         if cnt_cfg.mode == "line":
-            counter = LineCounter("configs/counter.yaml")
+            counter = LineCounter("src/configs/counter.yaml")
         elif cnt_cfg.mode == "polygon":
-            counter = PolygonCounter("configs/counter.yaml")
+            counter = PolygonCounter("src/configs/counter.yaml")
         elif cnt_cfg.mode == "zone":
-            counter = ZoneCounter("configs/counter.yaml")
+            counter = ZoneCounter("src/configs/counter.yaml")
         else:
             raise ValueError(f"Unsupported counter mode: {cnt_cfg.mode}")
 
