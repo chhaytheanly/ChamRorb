@@ -1,1 +1,1 @@
-from application.ui.qfluentwidgets.main_window import MainWindow
+from .qfluentwidgets.main_window import MainWindow

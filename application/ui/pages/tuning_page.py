@@ -4,7 +4,7 @@ from qfluentwidgets import CardWidget, StrongBodyLabel
 
 from application.ui.config_editor.config_manager import ConfigManager
 from application.ui.config_editor.dynamic_form import DynamicConfigPage
-from configs.schema import DetectorConfig, TrackerConfig, CounterConfig
+from src.configs.schema import DetectorConfig, TrackerConfig, CounterConfig
 from application.ui.components import FONT_FAMILY, FontSize, Spacing, get_theme_color
 
 
@@ -48,19 +48,19 @@ class TuningPage(QWidget):
             {
                 "title": "Detector",
                 "desc": "Tune detection model, confidence thresholds, and inference settings.",
-                "path": "configs/detector.yaml",
+                "path": "src/configs/detector.yaml",
                 "schema": DetectorConfig,
             },
             {
                 "title": "Tracker",
                 "desc": "Adjust tracking activation, buffer size, and matching thresholds.",
-                "path": "configs/tracker.yaml",
+                "path": "src/configs/tracker.yaml",
                 "schema": TrackerConfig,
             },
             {
                 "title": "Counter",
                 "desc": "Set counting mode (line/polygon/zone) and define region coordinates.",
-                "path": "configs/counter.yaml",
+                "path": "src/configs/counter.yaml",
                 "schema": CounterConfig,
             },
         ]

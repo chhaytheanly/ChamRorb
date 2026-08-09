@@ -1,4 +1,4 @@
-model: yolov11m.onnx
+model: yolo11n-customize.onnx
 engine: ultralytics
 device: cuda:0
 task: detect

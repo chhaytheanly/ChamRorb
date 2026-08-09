@@ -1,7 +1,7 @@
 import cv2
 import numpy as np
 
-from camera.base import Camera
+from src.camera.base import Camera
 
 
 class MockCamera(Camera):

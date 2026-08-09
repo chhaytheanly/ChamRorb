@@ -3,8 +3,8 @@ import numpy as np
 import pyrealsense2 as rs
 import yaml
 
-from configs.schema import CameraConfig
-from utils.logger import setup_logger
+from src.configs.schema import CameraConfig
+from src.utils.logger import setup_logger
 
 logger = setup_logger("camera")
 
@@ -19,7 +19,7 @@ def set_sensor_option( sensor: rs.sensor, option: rs.option, value: float | bool
 
 
 class RealSenseCamera:
-    def __init__(self, config_path: str = "configs/camera.yaml"):
+    def __init__(self, config_path: str = "src/configs/camera.yaml"):
         with open(config_path) as f:
             self.cfg = CameraConfig(**yaml.safe_load(f))
 

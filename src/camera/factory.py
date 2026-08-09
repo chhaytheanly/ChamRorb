@@ -1,13 +1,13 @@
 from pathlib import Path
 from typing import Union
-from camera.realsense import RealSenseCamera
-from camera.opencv import OpenCVCamera
-from camera.mock import MockCamera
+from src.camera.realsense import RealSenseCamera
+from src.camera.opencv import OpenCVCamera
+from src.camera.mock import MockCamera
 
 def create_camera(source: Union[str, int]):
 
     if source == "realsense":
-        return RealSenseCamera("configs/camera.yaml")
+        return RealSenseCamera("src/configs/camera.yaml")
     
     if source == "webcam":
         return OpenCVCamera(0)

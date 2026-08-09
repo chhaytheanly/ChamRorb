@@ -169,19 +169,19 @@ uv run starter.py
 Examples:
 ```bash
 # Run with RealSense camera (default)
-python main.py
+uv run python -m src.main
 
 # Run headless on Jetson (no monitor)
-python main.py --headless
+uv run python -m src.main --headless
 
 # Run with a video file for testing
-python main.py --source path/to/video.mp4
+uv run python -m src.main --source path/to/video.mp4
 
 # Run with webcam index 0
-python main.py --source 0
+uv run python -m src.main --source 0
 
 # Override confidence threshold
-python main.py --conf 0.75
+uv run python -m src.main --conf 0.75
 ```
 
 ---
@@ -419,7 +419,7 @@ redis-cli publish counter.events '{"type":"health","fps":41.2,"camera":true}'
 ### Test with a Video File
 
 ```bash
-python main.py --source path/to/test_video.mp4
+uv run python -m src.main --source path/to/test_video.mp4
 ```
 
 ---
@@ -437,7 +437,7 @@ sudo systemctl start redis     # Redis
 cd api && bun run src/server.ts &
 
 # Start the vision engine (headless)
-cd .. && python main.py --headless
+cd .. && uv run python -m src.main --headless
 ```
 
 Consider using `systemd` services or `pm2` to manage the API and Python processes in production.

@@ -1,7 +1,7 @@
 import redis
 import logging
 from typing import Optional
-from events.schemas import CountEvent, HealthEvent
+from src.events.schemas import CountEvent, HealthEvent
 
 logger = logging.getLogger("app")
 

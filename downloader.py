@@ -7,7 +7,9 @@ import requests
 from pathlib import Path
 from dotenv import load_dotenv
 from tqdm import tqdm
-from utils.logger import setup_logger
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from src.utils.logger import setup_logger
 
 
 logger = setup_logger("Engine Brain")

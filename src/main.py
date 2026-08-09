@@ -1,3 +1,4 @@
+# import sys
 import time
 from pathlib import Path
 from typing import Union
@@ -6,20 +7,22 @@ import cv2
 import numpy as np
 import supervision as sv
 import yaml
-from configs.schema import CounterConfig, DetectorConfig, TrackerConfig
-from counter.line import LineCounter
-from counter.polygon import PolygonCounter
-from counter.zone import ZoneCounter
-from detector.factory import build_detector
-from trackers.byte_track import ByteTrackWrapper
-from utils.logger import setup_logger
-from state.runtime import RuntimeState
-from events.publisher import RedisPublisher
-from camera.factory import create_camera
-from camera.camera_stream import start_stream_server
-from workers.camera_worker import CameraWorker
-from workers.inference_worker import InferenceWorker
-from workers.stream_worker import StreamWorker
+
+# sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.configs.schema import CounterConfig, DetectorConfig, TrackerConfig
+from src.counter.line import LineCounter
+from src.counter.polygon import PolygonCounter
+from src.counter.zone import ZoneCounter
+from src.detector.factory import build_detector
+from src.trackers.byte_track import ByteTrackWrapper
+from src.utils.logger import setup_logger
+from src.state.runtime import RuntimeState
+from src.events.publisher import RedisPublisher
+from src.camera.factory import create_camera
+from src.camera.camera_stream import start_stream_server
+from src.workers.camera_worker import CameraWorker
+from src.workers.inference_worker import InferenceWorker
+from src.workers.stream_worker import StreamWorker
 
 def load_config(path: str, schema_class):
     with open(path) as f:
@@ -37,12 +40,6 @@ def parse_zone(zone_str: str) -> np.ndarray:
 def point_in_zone(pt, zone: np.ndarray) -> bool:
     return cv2.pointPolygonTest(zone.astype(np.float32), (float(pt[0]), float(pt[1])), False) >= 0
 
-
-# def create_camera(source: Union[int, str]):
-#     if source == "realsense":
-#         from camera.realsense import RealSenseCamera
-#         return RealSenseCamera("configs/camera.yaml")
-
 def main():
     import argparse
 
@@ -58,9 +55,9 @@ def main():
     logger = setup_logger("app")
     logger.info("Starting Fastener Edge Application")
 
-    det_cfg = load_config("configs/detector.yaml", DetectorConfig)
-    trk_cfg = load_config("configs/tracker.yaml", TrackerConfig)
-    cnt_cfg = load_config("configs/counter.yaml", CounterConfig)
+    det_cfg = load_config("src/configs/detector.yaml", DetectorConfig)
+    trk_cfg = load_config("src/configs/tracker.yaml", TrackerConfig)
+    cnt_cfg = load_config("src/configs/counter.yaml", CounterConfig)
 
     if args.conf is not None:
         det_cfg.confidence = args.conf
@@ -74,21 +71,21 @@ def main():
     camera = create_camera(source)
     camera.start()
 
-    detector = build_detector("configs/detector.yaml")
-    tracker = ByteTrackWrapper("configs/tracker.yaml")
+    detector = build_detector("src/configs/detector.yaml")
+    tracker = ByteTrackWrapper("src/configs/tracker.yaml")
 
     if cnt_cfg.mode == "line":
         if not cnt_cfg.line:
             raise ValueError("Line config missing in counter.yaml")
-        counter = LineCounter("configs/counter.yaml")
+        counter = LineCounter("src/configs/counter.yaml")
     elif cnt_cfg.mode == "polygon":
         if not cnt_cfg.polygon:
             raise ValueError("Polygon config missing in counter.yaml")
-        counter = PolygonCounter("configs/counter.yaml")
+        counter = PolygonCounter("src/configs/counter.yaml")
     elif cnt_cfg.mode == "zone":
         if not cnt_cfg.polygon:
             raise ValueError("Polygon config missing in counter.yaml")
-        counter = ZoneCounter("configs/counter.yaml")
+        counter = ZoneCounter("src/configs/counter.yaml")
     else:
         raise ValueError(f"Unsupported counter mode: {cnt_cfg.mode}")
 

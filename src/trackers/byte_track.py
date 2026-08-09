@@ -1,11 +1,11 @@
 import yaml
 import supervision as sv
-from configs.schema import TrackerConfig
+from src.configs.schema import TrackerConfig
 
 
 class ByteTrackWrapper:
     
-    def __init__(self, config_path: str = "configs/tracker.yaml"):
+    def __init__(self, config_path: str = "src/configs/tracker.yaml"):
         with open(config_path, 'r') as f:
             cfg = TrackerConfig(**yaml.safe_load(f))
             

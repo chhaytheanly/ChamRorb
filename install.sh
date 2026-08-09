@@ -120,7 +120,7 @@ esac
 
 print_header "Installing the Models..."
 print_info "Running downloader.py..."
-uv run downloader.py
+uv run python -m downloader
 print_success "Download completed!"
 
 

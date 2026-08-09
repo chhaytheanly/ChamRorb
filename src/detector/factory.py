@@ -3,13 +3,13 @@ from typing import Union
 
 import yaml
 
-from configs.schema import DetectorConfig
-from detector.detector import Detector
-from detector.engine.ultralytics import UltralyticsEngine
-from detector.engine.fasterrcnn import FasterRCNNEngine
+from src.configs.schema import DetectorConfig
+from src.detector.detector import Detector
+from src.detector.engine.ultralytics import UltralyticsEngine
+from src.detector.engine.fasterrcnn import FasterRCNNEngine
 
 
-def build_detector(config: Union[str, DetectorConfig] = "configs/detector.yaml") -> Detector:
+def build_detector(config: Union[str, DetectorConfig] = "src/configs/detector.yaml") -> Detector:
 
     if isinstance(config, DetectorConfig):
         cfg = config

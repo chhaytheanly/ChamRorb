@@ -1,7 +1,7 @@
 import logging
 import sys
 
-from utils.color import color
+from src.utils.color import color
 
 
 def setup_logger(name="PyFarm"):
