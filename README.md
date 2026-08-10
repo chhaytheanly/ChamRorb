@@ -1,4 +1,4 @@
-# PyFarm Jetson
+# An Accurate Fasteners Counting on the Conveyors
 
 **PyFarm Jetson** is an industrial-grade, real-time fastener counting system built for NVIDIA Jetson devices. It utilizes YOLO object detection and ByteTrack multi-object tracking to accurately count items (e.g., bolts, nuts, screws) on a production line. The project features a Python Vision Engine for AI inference and a Node.js (Express) API for session management, communicating efficiently via Redis Pub/Sub.
 
@@ -14,7 +14,7 @@
 - Node.js/Bun 18+
 - Docker & Docker Compose
 - Redis server
-- NVIDIA CUDA (for GPU inference)
+- NVIDIA CUDA (for GPU inference) (if have)
 
 ## Setup Instructions
 
@@ -51,16 +51,29 @@ bun install
 # Generate Prisma client
 npx prisma generate
 
+# Or you can use bun (Recommended)
+bun run migrate
+
 # Push database schema to PostgreSQL
 npx prisma db push
 
 # Seed the database with initial data
 bun run src/db/seed/index.ts
 
+# Or you can run
+bun run seed
+
 cd ..
 ```
 
-### 4. Run automated setup
+### 4. Set up Web
+
+```bash
+cd web/
+bun install
+```
+
+### 5. Run automated setup
 ```bash
 # For Linux/macOS
 ./install.sh
@@ -122,3 +135,7 @@ Admin Dashboard → Express API → Redis Pub/Sub → Python Vision Engine
 2. **Camera not detected**: Check USB connections and RealSense SDK installation
 3. **Redis connection failed**: Verify Redis server is running and accessible
 4. **API not responding**: Check if port 3000 is available and API server started correctly
+
+## License
+
+This project is under the license and the copyright of [AI Farm Robotics](https://aifarm.dev/) Company.
