@@ -1,141 +1,179 @@
-# An Accurate Fasteners Counting on the Conveyors
+# 🔩 PyFarm Jetson: Fastener Counting on Conveyors
 
-**PyFarm Jetson** is an industrial-grade, real-time fastener counting system built for NVIDIA Jetson devices. It utilizes YOLO object detection and ByteTrack multi-object tracking to accurately count items (e.g., bolts, nuts, screws) on a production line. The project features a Python Vision Engine for AI inference and a Node.js (Express) API for session management, communicating efficiently via Redis Pub/Sub.
+**PyFarm Jetson** is an industrial-grade, real-time fastener counting system built for NVIDIA Jetson edge devices. 
 
-## Features
-- **Real-time counting**: High-accuracy detection and tracking with minimal latency
-- **Modular architecture**: Decoupled vision engine and API server
-- **Session management**: Start/stop counting sessions with operator tracking
-- **Web dashboard**: Monitor counts and system health in real-time
-- **Jetson optimized**: Designed for edge deployment on NVIDIA Jetson platforms
+By combining **YOLO object detection** with **ByteTrack multi-object tracking**, it accurately counts items like bolts, nuts, and screws on a production line. The system decoupled into a **Python Vision Engine** for heavy AI inference and a **Node.js (Express) API** for session management, linked together by low-latency Redis Pub/Sub.
 
-## Prerequisites
-- Python 3.12+
-- Node.js/Bun 18+
-- Docker & Docker Compose
-- Redis server
-- NVIDIA CUDA (for GPU inference) (if have)
+---
 
-## Setup Instructions
+## ✨ Features
+- **Real-Time Counting**: High-accuracy detection and tracking with minimal latency.
+- **Modular Architecture**: Decoupled Python vision engine and Node.js API server.
+- **Session Management**: Easily start, stop, and track counting sessions by operator.
+- **Web Dashboard**: Monitor live counts and system health.
+- **Edge Optimized**: Designed specifically for NVIDIA Jetson platforms.
 
-### 1. Clone the repository
+---
+
+## 🛠️ Prerequisites
+Ensure your system has the following installed before beginning:
+- **Python** 3.12+
+- **Node.js / Bun** 18+
+- **Docker & Docker Compose**
+- **Redis Server**
+- **NVIDIA CUDA** (Optional, but highly recommended for GPU inference)
+
+---
+
+## 🚀 Setup Instructions
+
+### 1. Clone the Repository
 ```bash
 git clone <repository-url>
 cd pyfarm_jetson
+
 ```
 
-### 2. Configure environment variables
-```bash
-# API configuration
-cp api/.env.example api/.env
-# Edit api/.env with your database credentials:
-# DATABASE_URL="postgresql://postgres:postgres@localhost:5432/pyfarm?schema=public"
-# JWT_SECRET="your-secret-key"
+### 2. Configure Environment Variables
 
-# Web configuration
-cp web/.env.example web/.env
-# Edit web/.env with your API endpoints:
-# VITE_API_URL=http://localhost:3000/session
-# VITE_API_BASE_URL=http://localhost:3000
-```
+You need to set up the environment files for both the API and Web services.
 
-### 3. Setup the API
-Before running the automated setup, you need to prepare the API:
+**API Configuration:**
 
 ```bash
 cd api
+cp .env.example .env
 
-# Install dependencies
+```
+
+*Edit `api/.env` with your database credentials (e.g., `DATABASE_URL`, `JWT_SECRET`).*
+
+**Web Configuration:**
+
+```bash
+cd ../web
+cp .env.example .env
+
+```
+
+*Edit `web/.env` with your API endpoints (e.g., `VITE_API_URL`, `VITE_API_BASE_URL`).*
+
+### 3. Initialize Infrastructure & App
+
+To make setup easy, run the automated installation script. This will start your Docker containers (PostgreSQL, pgAdmin, Redis), set up the API server, and launch the web dashboard.
+
+```bash
+# Return to the root directory
+cd ..
+
+# For Linux/macOS/Windows (via Git Bash)
+./install.sh
+
+```
+
+### 4. Setup the Database (API)
+
+*Note: Ensure your PostgreSQL Docker container from step 3 is running before doing this.*
+
+```bash
+cd api
 bun install
 
-# Generate Prisma client
+# Generate the Prisma client and push the schema to the database
 npx prisma generate
+bun run migrate     # or run: npx prisma db push
 
-# Or you can use bun (Recommended)
-bun run migrate
-
-# Push database schema to PostgreSQL
-npx prisma db push
-
-# Seed the database with initial data
-bun run src/db/seed/index.ts
-
-# Or you can run
+# Seed the database with initial operator/system data
 bun run seed
 
-cd ..
 ```
 
-### 4. Set up Web
+### 5. Setup the Web Dashboard
 
 ```bash
-cd web/
+cd ../web
 bun install
+
 ```
 
-### 5. Run automated setup
-```bash
-# For Linux/macOS
-./install.sh
+---
 
-# For Windows (use Git Bash)
-./install.sh
-```
+## 🧠 Running the Vision Engine
 
-This script will:
-- Start PostgreSQL and pgAdmin via Docker
-- Initialize Redis
-- Set up the API server on port 3000
-- Launch the web dashboard on port 5173
-- Start the desktop application
+Once your infrastructure, API, and Web servers are running, you can start the Python Vision Engine to begin camera inference.
 
-## Running the System
+**On Linux / macOS:**
 
-### Start the Vision Engine
-After the automated setup completes:
-
-**Linux/macOS:**
 ```bash
 uv run tmux.py
+
 ```
 
-**Windows:**
+**On Windows:**
+
 ```bash
 uv run starter.py
+
 ```
 
-### Command Line Options
-```bash
-# Run with different camera sources
-uv run python -m src.main --source realsense  # Intel RealSense (default)
-uv run python -m src.main --source 0          # USB webcam
-uv run python -m src.main --source video.mp4  # Video file
+### Advanced Command Line Options
 
-# Run in headless mode (for Jetson without display)
+You can customize the vision engine's behavior by passing arguments to `src.main`:
+
+```bash
+# Camera Sources
+uv run python -m src.main --source realsense  # Intel RealSense (Default)
+uv run python -m src.main --source 0          # Standard USB webcam
+uv run python -m src.main --source video.mp4  # Local video file
+
+# Run without UI (Perfect for headless Jetson deployments)
 uv run python -m src.main --headless
 
-# Adjust detection confidence
+# Adjust detection confidence threshold
 uv run python -m src.main --conf 0.75
+
 ```
 
-## Architecture Overview
+---
+
+## 🏗️ Architecture Overview
+
+```text
+[ Admin Dashboard ] 
+        ↓ 
+  [ Express API ] ←→ [ PostgreSQL Database ]
+        ↓
+( Redis Pub/Sub )
+        ↓
+[ Python Vision Engine ] ← ( Camera Feed )
+
 ```
-Admin Dashboard → Express API → Redis Pub/Sub → Python Vision Engine
-                      ↓
-               PostgreSQL Database
-```
 
-## Accessing Services
-- **API Server**: http://localhost:3000
-- **Web Dashboard**: http://localhost:5173
-- **pgAdmin**: http://localhost:8080 (email: pyfarm@aifarm.com, password: pyfarm@2026)
+---
 
-## Troubleshooting
-1. **Database connection issues**: Ensure PostgreSQL is running via Docker
-2. **Camera not detected**: Check USB connections and RealSense SDK installation
-3. **Redis connection failed**: Verify Redis server is running and accessible
-4. **API not responding**: Check if port 3000 is available and API server started correctly
+## 🌐 Accessing Services
 
-## License
+Once running, your services will be available at the following local addresses:
 
-This project is under the license and the copyright of [AI Farm Robotics](https://aifarm.dev/) Company.
+| Service | URL | Credentials / Notes |
+| --- | --- | --- |
+| **API Server** | `http://localhost:3000` | Base endpoint for API requests |
+| **Web Dashboard** | `http://localhost:5173` | Main user interface |
+| **pgAdmin** | `http://localhost:8080` | **Email:** pyfarm@aifarm.com <br>
+
+<br> **Pass:** pyfarm@2026 |
+
+---
+
+## 🐛 Troubleshooting
+
+* **Database connection issues:** Ensure PostgreSQL is running via Docker (`docker ps`).
+* **Camera not detected:** Check physical USB connections and ensure the RealSense SDK is properly installed on your host.
+* **Redis connection failed:** Verify the Redis server container is running and accessible on its default port.
+* **API not responding:** Ensure port `3000` is not being used by another application and that the API server started without errors.
+
+---
+
+## 📄 License
+
+This project is under the license and copyright of **[AI Farm Robotics](https://aifarm.dev/)**. All rights reserved.
