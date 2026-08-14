@@ -3,7 +3,7 @@ import path from "path";
 import { parse, stringify } from "yaml";
 import { RedisService } from "./redis.service";
 
-const CONFIG_DIR = process.env.CONFIG_DIR || path.resolve(process.cwd(), "..", "configs");
+const CONFIG_DIR = process.env.CONFIG_DIR || path.resolve(process.cwd(), "..", "src/configs");
 const MODELS_DIR = path.resolve(process.cwd(), "..", "models");
 
 type FieldRule = {
@@ -85,7 +85,7 @@ export class EngineService {
       const modelFiles = files.filter((file) =>
         extensions.some((ext) => file.toLowerCase().endsWith(ext))
       );
-      
+
       if (modelFiles.length > 0 && schema.detector?.model) {
         schema.detector.model.enum = modelFiles.sort();
       }
@@ -95,13 +95,13 @@ export class EngineService {
 
   static getAvailableModels() {
     if (!fs.existsSync(MODELS_DIR)) return [];
-    
+
     const files = fs.readdirSync(MODELS_DIR);
     const extensions = [".pt", ".onnx", ".pth", ".bin", ".h5", ".pb"];
     const modelFiles = files.filter((file) =>
       extensions.some((ext) => file.toLowerCase().endsWith(ext))
     );
-    
+
     return modelFiles.sort();
   }
 
