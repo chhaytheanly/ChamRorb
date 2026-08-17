@@ -7,6 +7,12 @@ import { printColors } from "./utils/color";
 
 const app = express();
 
+/**
+ * To the next maintainer:
+ * Changet this into a proper CORS middleware in the production
+ * e.g. https://.... in 17 lines
+ */
+
 app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", "*");
   res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
@@ -18,6 +24,10 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json());
+
+/**
+* TODO: Route to be added is Stock in and Stocker out 
+* */
 
 const routes = [
   { path: "/auth", router: authRoutes },

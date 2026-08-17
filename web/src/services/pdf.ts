@@ -69,21 +69,21 @@ export async function exportRowsToPdf<T>(
     const pageH = doc.internal.pageSize.getHeight();
     const generatedAt = new Date();
 
-    const logoH = opts.logoHeight ?? (logo ? 14 : 0);
-    const logoW = opts.logoWidth ?? (logo ? 36 : 0);
+    const logoH = opts.logoHeight ?? (logo ? 32 : 0);
+    const logoW = opts.logoWidth ?? (logo ? 32 : 0);
 
     // --- Header geometry ---
-    const accentBarH = 3;
-    const headerTop = accentBarH + 6; // content start
-    let headerBottom = headerTop + Math.max(logoH, opts.title ? 10 : 0);
+    const accentBarH = 6;
+    const headerTop = accentBarH + 8; // content start
+    let headerBottom = headerTop + Math.max(logoH, opts.title ? 12 : 0);
     if (opts.subtitle) headerBottom += 6;
-    headerBottom += 4;
+    headerBottom += 6;
 
     // KPI summary strip
-    const summaryH = opts.summary && opts.summary.length ? 18 : 0;
-    const summaryTop = headerBottom + 2;
+    const summaryH = opts.summary && opts.summary.length ? 22 : 0;
+    const summaryTop = headerBottom + 4;
     const tableTop =
-      headerBottom + (summaryH ? summaryH + 4 : 0) + 4;
+      headerBottom + (summaryH ? summaryH + 6 : 0) + 6;
 
     const drawHeader = () => {
       // Accent bar
@@ -108,18 +108,18 @@ export async function exportRowsToPdf<T>(
         titleX = MARGIN_X + logoW + 4;
       }
 
-      const titleBaseline = headerTop + logoH / 2 + (opts.subtitle ? -2 : 3);
+      const titleBaseline = headerTop + logoH / 2 + (opts.subtitle ? -3 : 2);
       if (opts.title) {
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(16);
+        doc.setFontSize(20);
         doc.setTextColor(...INK);
         doc.text(opts.title, titleX, titleBaseline, { baseline: "middle" });
       }
       if (opts.subtitle) {
         doc.setFont("helvetica", "normal");
-        doc.setFontSize(9.5);
+        doc.setFontSize(11);
         doc.setTextColor(...MUTED);
-        doc.text(opts.subtitle, titleX, titleBaseline + 6, {
+        doc.text(opts.subtitle, titleX, titleBaseline + 7, {
           baseline: "middle",
         });
       }
@@ -134,28 +134,28 @@ export async function exportRowsToPdf<T>(
     const drawSummary = () => {
       if (!opts.summary || opts.summary.length === 0) return;
       const items = opts.summary;
-      const gap = 4;
+      const gap = 6;
       const totalW = pageW - MARGIN_X * 2;
       const boxW = (totalW - gap * (items.length - 1)) / items.length;
-      const boxH = 14;
+      const boxH = 20;
       items.forEach((item, i) => {
         const x = MARGIN_X + i * (boxW + gap);
         const y = summaryTop;
         doc.setFillColor(255, 255, 255);
         doc.setDrawColor(...RULE);
-        doc.setLineWidth(0.3);
-        doc.roundedRect(x, y, boxW, boxH, 1.5, 1.5, "FD");
+        doc.setLineWidth(0.4);
+        doc.roundedRect(x, y, boxW, boxH, 2, 2, "FD");
         // accent left edge
         doc.setFillColor(...(item.accent ? brand : RULE));
-        doc.rect(x, y, 1, boxH, "F");
+        doc.roundedRect(x, y, 2, boxH, 1, 1, "F");
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(13);
+        doc.setFontSize(16);
         doc.setTextColor(...(item.accent ? brand : INK));
-        doc.text(item.value, x + 5, y + boxH / 2 - 1, { baseline: "middle" });
+        doc.text(item.value, x + 8, y + boxH / 2 - 2, { baseline: "middle" });
         doc.setFont("helvetica", "normal");
-        doc.setFontSize(8);
+        doc.setFontSize(9);
         doc.setTextColor(...MUTED);
-        doc.text(item.label.toUpperCase(), x + 5, y + boxH / 2 + 5, {
+        doc.text(item.label.toUpperCase(), x + 8, y + boxH / 2 + 5, {
           baseline: "middle",
         });
       });
@@ -173,18 +173,18 @@ export async function exportRowsToPdf<T>(
         fillColor: brand,
         textColor: [255, 255, 255],
         fontStyle: "bold",
-        fontSize: 9,
+        fontSize: 10,
         halign: "left",
-        cellPadding: 3,
+        cellPadding: 4,
       },
       bodyStyles: {
-        fontSize: 9,
+        fontSize: 10,
         textColor: INK,
-        cellPadding: 3,
+        cellPadding: 4,
       },
       alternateRowStyles: { fillColor: ZEBRA },
       tableLineColor: RULE,
-      tableLineWidth: 0.3,
+      tableLineWidth: 0.1,
       columnStyles: opts.columns.reduce<Record<number, { halign: "left" | "center" | "right" }>>(
         (acc, c, i) => {
           if (c.align) acc[i] = { halign: c.align };

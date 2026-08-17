@@ -1,6 +1,10 @@
 import prisma from "../prisma";
 import bcrypt from "bcryptjs";
 
+/**
+ * TODO: Improve this seeding script by separating the constants into json files and adding more data for testing purposes.
+ */
+
 const ROLES = [
   { name: "admin", description: "Full access to all features" },
   { name: "operator", description: "Can view and manage sessions" },

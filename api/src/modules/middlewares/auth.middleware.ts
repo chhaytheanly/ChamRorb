@@ -1,10 +1,15 @@
 import type { Request, Response, NextFunction } from "express";
 import { JwtService } from "../services/jwt.service";
+import type { User } from "../../types/user";
 
 const jwtService = new JwtService();
 
+/**
+ * DO NOT PARSE type any in it
+ */
+
 export interface AuthenticatedRequest extends Request {
-  user?: any;
+  user?: User;
 }
 
 export const authenticateAdmin = (
@@ -26,9 +31,9 @@ export const authenticateAdmin = (
   }
 
   try {
-    const decoded = jwtService.verifyToken(token) as any;
+    const decoded = jwtService.verifyToken(token) as User;
 
-    if (decoded.role !== "admin") {
+    if (decoded.role.name !== "admin") {
       res.status(403).json({ message: "Access denied. Admin role required." });
       return;
     }
