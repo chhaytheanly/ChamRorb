@@ -1,4 +1,4 @@
-model: yolo11n-customize.onnx
+model: sota-yolo.onnx
 engine: ultralytics
 device: cuda:0
 task: detect
@@ -8,8 +8,8 @@ img_size: 640
 max_det: 300
 infer_width: 0
 infer_every: 1
-min_area: 100
-max_aspect: 4
+min_area: 100.0
+max_aspect: 4.0
 use_grayscale: false
 use_downscale: false
 enable_tiling: false
