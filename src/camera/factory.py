@@ -15,17 +15,17 @@ def create_camera(source: Union[str, int]):
     
     if source == "mock":
         return MockCamera()
-    
-    if isinstance(source, str):
-        return OpenCVCamera(source)
-    
-    if isinstance(source, int):
-        return OpenCVCamera(source)
 
     if isinstance(source, str) and source.startswith(("http://", "https://")):
         return OpenCVCamera(source)
 
     if isinstance(source, str) and source.startswith("rtsp://"):
         return RTSPCamera(source)
+        
+    if isinstance(source, str):
+        return OpenCVCamera(source)
+    
+    if isinstance(source, int):
+        return OpenCVCamera(source)
         
     raise ValueError(f"Invalid camera source: {source}")
