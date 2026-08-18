@@ -3,6 +3,7 @@ from typing import Union
 from src.camera.realsense import RealSenseCamera
 from src.camera.opencv import OpenCVCamera
 from src.camera.mock import MockCamera
+from src.camera.rtsp import RTSPCamera
 
 def create_camera(source: Union[str, int]):
 
@@ -21,7 +22,10 @@ def create_camera(source: Union[str, int]):
     if isinstance(source, int):
         return OpenCVCamera(source)
 
-    if isinstance(source, str) and source.startswith(("http://", "https://", "rtsp://")):
+    if isinstance(source, str) and source.startswith(("http://", "https://")):
         return OpenCVCamera(source)
+
+    if isinstance(source, str) and source.startswith("rtsp://"):
+        return RTSPCamera(source)
         
     raise ValueError(f"Invalid camera source: {source}")
