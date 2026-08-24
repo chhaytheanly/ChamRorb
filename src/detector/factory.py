@@ -5,8 +5,7 @@ import yaml
 
 from src.configs.schema import DetectorConfig
 from src.detector.detector import Detector
-from src.detector.engine.ultralytics import UltralyticsEngine
-from src.detector.engine.fasterrcnn import FasterRCNNEngine
+
 
 
 def build_detector(config: Union[str, DetectorConfig] = "src/configs/detector.yaml") -> Detector:
@@ -34,14 +33,24 @@ def build_detector(config: Union[str, DetectorConfig] = "src/configs/detector.ya
         raise FileNotFoundError(msg)
 
     if cfg.engine == "fasterrcnn":
+        from src.detector.engine.ultralytics import UltralyticsEngine
         engine = FasterRCNNEngine(
             model_path=str(model_path),
             confidence=cfg.confidence,
             iou_threshold=cfg.iou_threshold,
             device=cfg.device,
         )
+    elif cfg.engine == "onnx":
+        from src.detector.engine.onnx import ONNXEngine
+        engine = ONNXEngine(
+            model_path=str(model_path),
+            confidence=cfg.confidence,
+            iou_threshold=cfg.iou_threshold,
+            device=cfg.device
+        )
     else:
-        engine = UltralyticsEngine(
+        from src.detector.engine.fasterrcnn import FasterRCNNEngine
+        engine= UltralyticsEngine(
             model_path=str(model_path),
             confidence=cfg.confidence,
             iou_threshold=cfg.iou_threshold,

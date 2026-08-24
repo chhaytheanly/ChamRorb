@@ -15,7 +15,7 @@ class CameraConfig(BaseModel):
 
 class DetectorConfig(BaseModel):
     model: str = "pyfarm_detection_v1.onnx"
-    engine: Literal["ultralytics", "fasterrcnn"] = "ultralytics"
+    engine: Literal["ultralytics", "fasterrcnn", "onnx"] = "onnx"
     device: str = "cuda:0"
 
     task: Literal["detect", "obb"] = "detect"
