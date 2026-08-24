@@ -1,12 +1,14 @@
 [project]
-name = "pyfarm-jetson"
+name = "Cham-Rorb"
 version = "0.0.1"
-description = "PyFarm Jetson application"
+description = "An accurate fastener counting on the conveyor belt"
 readme = "README.md"
 requires-python = ">=3.12"
 
 dependencies = [
     "PyQt6>=6.7.0",
+    "dotenv",
+    "tqdm",
     "PyQt6-Fluent-Widgets>=1.7.0",
     "numpy>=2.5.0",
     "opencv-python>=4.10.0",
@@ -19,8 +21,27 @@ dependencies = [
     "nvidia-cufft-cu12; platform_machine == 'x86_64'",
     "pydantic>=2.13.4",
     "pyrealsense2>=2.58.2.10647",
+    "onnxruntime-gpu==1.26.*",
+    "onnx",
     "pyyaml>=6.0.3",
     "redis>=8.0.1",
     "supervision>=0.25.1",
     "trackers>=2.5.0",
+    "requests>=2.34.2",
 ]
+
+[project.optional-dependencies]
+export = [
+    "torch",
+    "torchvision",
+    "ultralytics",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }

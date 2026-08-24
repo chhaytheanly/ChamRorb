@@ -61,3 +61,65 @@ class Preprocessor:
             frame = np.array(tiles)
             
         return frame
+
+class OnnxPreprocessor:
+    def __init__(self, target_h: int, target_w: int, dynamic_size: bool = False):
+        self.target_h = target_h
+        self.target_w = target_w
+        self.dynamic_size = dynamic_size
+        
+    def update_size(self, h: int, w: int):
+        self.target_h = h
+        self.target_w = w
+        
+    def __call__(self, frame: np.ndarray) -> tuple:
+        
+        if frame.dtype == np.uint8:
+            frame = frame.astype(np.float32)
+            needs_div_255 = True
+            
+        elif frame.dtype == np.float32:
+            frame = frame.astype(np.float32)
+            needs_div_255 = frame.max() > 1.0
+        
+        else:
+            needs_div_255 = frame.max() > 1.0
+            
+            
+        if frame.ndim == 3 and frame.shape[2] == 3:
+            rgb = frame[..., ::-1]  # BGR to RGB
+        else: 
+            rgb = frame
+            
+        h, w = rgb.shape[:2]
+        target_h, target_w = self.target_h, self.target_w
+        
+        scale = min(target_w / w, target_h / h)
+        new_w, new_h = int(round(w * scale)), int(round(h * scale))
+        
+        if self.dynamic_size or (h != target_h or w != target_w):
+            rgb = cv2.resize(rgb, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
+            
+        pad_x = (target_w - new_w) / 2.0
+        pad_y = (target_h - new_h) / 2.0
+        
+        top, bottom = int(round(pad_y)), int(round(target_h - new_h - pad_y))
+        left, right = int(round(pad_x)), int(round(target_w - new_w - pad_x))
+        
+        rgb = cv2.copyMakeBorder(
+            rgb, top, bottom, left, right, cv2.BORDER_CONSTANT, value=114
+        )
+
+        # CHW -> NCHW
+        blob = rgb.transpose(2, 0, 1)[np.newaxis, ...].astype(np.float32)
+        if needs_div_255:
+            blob /= 255.0
+            
+        return blob, scale, pad_x, pad_y
+
+    # Return the actual coordinates of the bounding boxes in the original image space
+    def unletterbox(self, xyxy: np.ndarray, scale: float, pad_x: float, pad_y: float) -> np.ndarray:
+        if xyxy.size == 0:
+            return xyxy
+        xyxy = (xyxy - np.array([pad_x, pad_y, pad_x, pad_y])) / scale
+        return xyxy

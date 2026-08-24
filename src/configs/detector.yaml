@@ -1,4 +1,4 @@
-model: sota-yolo.onnx
+model: yolov26m.onnx
 engine: onnx
 device: cuda:0
 task: detect
