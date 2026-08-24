@@ -1,12 +1,13 @@
 # 🔩 PyFarm Jetson: Fastener Counting on Conveyors
 
-**PyFarm Jetson** is an industrial-grade, real-time fastener counting system built for NVIDIA Jetson edge devices. 
+**PyFarm Jetson** is an industrial-grade, real-time fastener counting system built for NVIDIA Jetson edge devices.
 
 By combining **YOLO object detection** with **ByteTrack multi-object tracking**, it accurately counts items like bolts, nuts, and screws on a production line. The system decoupled into a **Python Vision Engine** for heavy AI inference and a **Node.js (Express) API** for session management, linked together by low-latency Redis Pub/Sub.
 
 ---
 
 ## ✨ Features
+
 - **Real-Time Counting**: High-accuracy detection and tracking with minimal latency.
 - **Modular Architecture**: Decoupled Python vision engine and Node.js API server.
 - **Session Management**: Easily start, stop, and track counting sessions by operator.
@@ -16,7 +17,9 @@ By combining **YOLO object detection** with **ByteTrack multi-object tracking**,
 ---
 
 ## 🛠️ Prerequisites
+
 Ensure your system has the following installed before beginning:
+
 - **Python** 3.12+
 - **Node.js / Bun** 18+
 - **Docker & Docker Compose**
@@ -28,6 +31,7 @@ Ensure your system has the following installed before beginning:
 ## 🚀 Setup Instructions
 
 ### 1. Clone the Repository
+
 ```bash
 git clone <repository-url>
 cd pyfarm_jetson
@@ -46,7 +50,7 @@ cp .env.example .env
 
 ```
 
-*Edit `api/.env` with your database credentials (e.g., `DATABASE_URL`, `JWT_SECRET`).*
+_Edit `api/.env` with your database credentials (e.g., `DATABASE_URL`, `JWT_SECRET`)._
 
 **Web Configuration:**
 
@@ -56,7 +60,7 @@ cp .env.example .env
 
 ```
 
-*Edit `web/.env` with your API endpoints (e.g., `VITE_API_URL`, `VITE_API_BASE_URL`).*
+_Edit `web/.env` with your API endpoints (e.g., `VITE_API_URL`, `VITE_API_BASE_URL`)._
 
 ### 3. Initialize Infrastructure & App
 
@@ -73,7 +77,7 @@ cd ..
 
 ### 4. Setup the Database (API)
 
-*Note: Ensure your PostgreSQL Docker container from step 3 is running before doing this.*
+_Note: Ensure your PostgreSQL Docker container from step 3 is running before doing this._
 
 ```bash
 cd api
@@ -139,8 +143,8 @@ uv run python -m src.main --conf 0.75
 ## 🏗️ Architecture Overview
 
 ```text
-[ Admin Dashboard ] 
-        ↓ 
+[ Admin Dashboard ]
+        ↓
   [ Express API ] ←→ [ PostgreSQL Database ]
         ↓
 ( Redis Pub/Sub )
@@ -155,11 +159,11 @@ uv run python -m src.main --conf 0.75
 
 Once running, your services will be available at the following local addresses:
 
-| Service | URL | Credentials / Notes |
-| --- | --- | --- |
-| **API Server** | `http://localhost:3000` | Base endpoint for API requests |
-| **Web Dashboard** | `http://localhost:5173` | Main user interface |
-| **pgAdmin** | `http://localhost:8080` | **Email:** pyfarm@aifarm.com <br>
+| Service           | URL                     | Credentials / Notes               |
+| ----------------- | ----------------------- | --------------------------------- |
+| **API Server**    | `http://localhost:3000` | Base endpoint for API requests    |
+| **Web Dashboard** | `http://localhost:5173` | Main user interface               |
+| **pgAdmin**       | `http://localhost:8080` | **Email:** pyfarm@aifarm.com <br> |
 
 <br> **Pass:** pyfarm@2026 |
 
@@ -167,10 +171,14 @@ Once running, your services will be available at the following local addresses:
 
 ## 🐛 Troubleshooting
 
-* **Database connection issues:** Ensure PostgreSQL is running via Docker (`docker ps`).
-* **Camera not detected:** Check physical USB connections and ensure the RealSense SDK is properly installed on your host.
-* **Redis connection failed:** Verify the Redis server container is running and accessible on its default port.
-* **API not responding:** Ensure port `3000` is not being used by another application and that the API server started without errors.
+- **Database connection issues:** Ensure PostgreSQL is running via Docker (`docker ps`).
+- **Camera not detected:** Check physical USB connections and ensure the RealSense SDK is properly installed on your host.
+- **Redis connection failed:** Verify the Redis server container is running and accessible on its default port.
+- **API not responding:** Ensure port `3000` is not being used by another application and that the API server started without errors.
+
+## Recommendation
+
+- **Engine:** Consider using ONNX runtime as the code is optimize for Jetson Nano.
 
 ---
 
