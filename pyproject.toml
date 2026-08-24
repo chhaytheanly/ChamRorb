@@ -1,33 +1,26 @@
 [project]
 name = "pyfarm-jetson"
 version = "0.0.1"
-description = "Add your description here"
+description = "PyFarm Jetson application"
 readme = "README.md"
 requires-python = ">=3.12"
+
 dependencies = [
-    "PyQt6-Fluent-Widgets>=1.7.0",
     "PyQt6>=6.7.0",
-    "dotenv>=0.9.9",
+    "PyQt6-Fluent-Widgets>=1.7.0",
     "numpy>=2.5.0",
-    "onnx>=1.22.0",
-    "onnxruntime-gpu==1.22.0",
     "opencv-python>=4.10.0",
+    "onnxruntime-gpu==1.22.0",
+    "nvidia-cublas-cu12; platform_machine == 'x86_64'",
+    "nvidia-cudnn-cu12; platform_machine == 'x86_64'",
+    "nvidia-cuda-runtime-cu12; platform_machine == 'x86_64'",
+    "nvidia-cuda-nvrtc-cu12; platform_machine == 'x86_64'",
+    "nvidia-curand-cu12; platform_machine == 'x86_64'",
+    "nvidia-cufft-cu12; platform_machine == 'x86_64'",
     "pydantic>=2.13.4",
     "pyrealsense2>=2.58.2.10647",
     "pyyaml>=6.0.3",
     "redis>=8.0.1",
-    "supervision",
-    "torch",
-    "torchvision",
+    "supervision>=0.25.1",
     "trackers>=2.5.0",
-    "ultralytics>=8.4.104",
 ]
-
-[[tool.uv.index]]
-name = "pytorch-cu128"
-url = "https://download.pytorch.org/whl/cu128"
-explicit = true
-
-[tool.uv.sources]
-torch = { index = "pytorch-cu128" }
-torchvision = { index = "pytorch-cu128" }
