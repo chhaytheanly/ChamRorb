@@ -35,6 +35,7 @@ def build_detector(config: Union[str, DetectorConfig] = "src/configs/detector.ya
         raise FileNotFoundError(msg)
 
     if cfg.engine == "fasterrcnn":
+        from src.detector.engine.ultralytics import UltralyticsEngine
         engine = FasterRCNNEngine(
             model_path=str(model_path),
             confidence=cfg.confidence,
@@ -50,7 +51,8 @@ def build_detector(config: Union[str, DetectorConfig] = "src/configs/detector.ya
             device=cfg.device,
         )
     else:
-        engine = UltralyticsEngine(
+        from src.detector.engine.fasterrcnn import FasterRCNNEngine
+        engine= UltralyticsEngine(
             model_path=str(model_path),
             confidence=cfg.confidence,
             iou_threshold=cfg.iou_threshold,
