@@ -1,5 +1,5 @@
-model: sota-yolo.onnx
-engine: ultralytics
+model: yolov26m.onnx
+engine: onnx
 device: cuda:0
 task: detect
 confidence: 0.5

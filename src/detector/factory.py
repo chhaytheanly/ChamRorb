@@ -7,6 +7,7 @@ from src.configs.schema import DetectorConfig
 from src.detector.detector import Detector
 from src.detector.engine.ultralytics import UltralyticsEngine
 from src.detector.engine.fasterrcnn import FasterRCNNEngine
+from src.detector.engine.onnx import OnnxEngine
 
 
 def build_detector(config: Union[str, DetectorConfig] = "src/configs/detector.yaml") -> Detector:
@@ -38,6 +39,14 @@ def build_detector(config: Union[str, DetectorConfig] = "src/configs/detector.ya
             model_path=str(model_path),
             confidence=cfg.confidence,
             iou_threshold=cfg.iou_threshold,
+            device=cfg.device,
+        )
+    elif cfg.engine == "onnx":
+        engine = OnnxEngine(
+            model_path=str(model_path),
+            confidence=cfg.confidence,
+            iou_threshold=cfg.iou_threshold,
+            img_size=cfg.img_size,
             device=cfg.device,
         )
     else:

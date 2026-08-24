@@ -1,6 +1,6 @@
 import numpy as np
 import supervision as sv
-
+import cv2
 
 class Postprocessor:
 
@@ -35,3 +35,93 @@ class Postprocessor:
             confidence=confidence[keep],
             class_id=class_id[keep],
         )
+
+class OnnxPostprocessor:
+    def __init__(self, conf: float, iou: float, max_det: int):
+        self.conf = conf
+        self.iou = iou
+        self.max_det = max_det
+
+    @staticmethod
+    def _sigmoid(x: np.ndarray) -> np.ndarray:
+        return 1.0 / (1.0 + np.exp(-np.clip(x, -500, 500)))
+
+    def decode(self, output: np.ndarray) -> tuple:
+        pred = output[0]
+        if pred.shape[0] < pred.shape[1]:
+            pred = pred.T
+
+        boxes_xywh = pred[:, :4]
+        cls_scores = pred[:, 4:]
+
+        if cls_scores.shape[1] == 1:
+            confs = self._sigmoid(cls_scores[:, 0])
+            labels = np.zeros(cls_scores.shape[0], dtype=np.int64)
+        else:
+            scores = self._sigmoid(cls_scores)
+            labels = np.argmax(scores, axis=1)
+            confs = scores[np.arange(scores.shape[0]), labels]
+
+        mask = confs >= self.conf
+        boxes_xywh = boxes_xywh[mask]
+        confs = confs[mask]
+        labels = labels[mask]
+
+        if boxes_xywh.shape[0] == 0:
+            return (
+                np.zeros((0, 4), dtype=np.float32),
+                np.zeros((0,), dtype=np.float32),
+                np.zeros((0,), dtype=np.int64),
+            )
+
+        cx, cy, w, h = boxes_xywh[:, 0], boxes_xywh[:, 1], boxes_xywh[:, 2], boxes_xywh[:, 3]
+        xyxy = np.stack([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], axis=1).astype(np.float32)
+
+        keep = cv2.dnn.NMSBoxes(
+            bboxes=xyxy,
+            scores=confs.astype(np.float32),
+            score_threshold=float(self.conf),
+            nms_threshold=float(self.iou),
+        )
+        
+        if len(keep) > 0:
+            keep = np.asarray(keep).flatten()
+            xyxy = xyxy[keep]
+            confs = confs[keep]
+            labels = labels[keep]
+
+        if xyxy.shape[0] > self.max_det:
+            order = np.argsort(-confs)[: self.max_det]
+            xyxy = xyxy[order]
+            confs = confs[order]
+            labels = labels[order]
+
+        return xyxy, confs.astype(np.float32), labels.astype(np.int64)
+
+    def decode_end2end(self, output: np.ndarray) -> tuple:
+        pred = output[0]
+        if pred.ndim == 3:
+            pred = pred[0]
+            
+        if pred.shape[0] in (6, 7) and pred.shape[-1] not in (6, 7):
+            pred = pred.T
+
+        xyxy = pred[:, :4].astype(np.float32)
+        confs = pred[:, 4].astype(np.float32)
+        labels = pred[:, 5].astype(np.int64) if pred.shape[1] > 5 else np.zeros(pred.shape[0], dtype=np.int64)
+
+        mask = confs >= self.conf
+        xyxy, confs, labels = xyxy[mask], confs[mask], labels[mask]
+
+        if xyxy.shape[0] == 0:
+            return (
+                np.zeros((0, 4), dtype=np.float32),
+                np.zeros((0,), dtype=np.float32),
+                np.zeros((0,), dtype=np.int64),
+            )
+
+        if xyxy.shape[0] > self.max_det:
+            order = np.argsort(-confs)[: self.max_det]
+            xyxy, confs, labels = xyxy[order], confs[order], labels[order]
+
+        return xyxy, confs.astype(np.float32), labels.astype(np.int64)
