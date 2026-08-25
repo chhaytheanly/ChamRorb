@@ -109,7 +109,12 @@ class OnnxEngine(BaseEngine):
 
     def _check_end2end(self) -> bool:
         try:
-            return self.session.get_modelmeta().custom_metadata_map.get("end2end") == "True"
+            metadata = self.session.get_modelmeta().custom_metadata_map
+            if metadata.get("end2end", "").lower() == "true":
+                return True
+
+            output_shape = self.session.get_outputs()[0].shape
+            return len(output_shape) == 3 and output_shape[-1] == 6
         except Exception:
             return False
 
@@ -118,7 +123,7 @@ class OnnxEngine(BaseEngine):
         return dict(self._names) if self._names else {}
 
     def infer(self, frame: np.ndarray):
-        decode_func = self.postprocessor.decode 
+        decode_func = self.postprocessor.decode_end2end if self._is_e2e else self.postprocessor.decode
         
         input_shape = self.session.get_inputs()[0].shape
         supports_batching = (len(input_shape) == 4 and not isinstance(input_shape[0], int))

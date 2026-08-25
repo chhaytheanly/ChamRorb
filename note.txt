@@ -1,0 +1,7 @@
+-model: yolov11s-customize.onnx imgz: 1024
+-model: yolov26s.onnx imgz: 1024
+-model: yolov26m-32bit.onnx imgz: 1024
+-model: rt_detr_v0.onnx imgz: 640
+-model: yolov11m.onnx imgz: 640
+-model: yolo11n-customize.onnx imgz: 640
+
