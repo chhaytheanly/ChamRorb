@@ -42,12 +42,13 @@ class OnnxPostprocessor:
         self.iou = iou
         self.max_det = max_det
 
-    @staticmethod
-    def _sigmoid(x: np.ndarray) -> np.ndarray:
-        return 1.0 / (1.0 + np.exp(-np.clip(x, -500, 500)))
-
     def decode(self, output: np.ndarray) -> tuple:
         pred = output[0]
+        if pred.ndim == 3:
+            pred = pred[0]
+        if pred.ndim != 2 or pred.shape[0] < 2:
+            return self._empty()
+
         if pred.shape[0] < pred.shape[1]:
             pred = pred.T
 
@@ -55,10 +56,10 @@ class OnnxPostprocessor:
         cls_scores = pred[:, 4:]
 
         if cls_scores.shape[1] == 1:
-            confs = self._sigmoid(cls_scores[:, 0])
+            confs = cls_scores[:, 0]
             labels = np.zeros(cls_scores.shape[0], dtype=np.int64)
         else:
-            scores = self._sigmoid(cls_scores)
+            scores = cls_scores
             labels = np.argmax(scores, axis=1)
             confs = scores[np.arange(scores.shape[0]), labels]
 
@@ -77,15 +78,23 @@ class OnnxPostprocessor:
         cx, cy, w, h = boxes_xywh[:, 0], boxes_xywh[:, 1], boxes_xywh[:, 2], boxes_xywh[:, 3]
         xyxy = np.stack([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], axis=1).astype(np.float32)
 
-        keep = cv2.dnn.NMSBoxes(
-            bboxes=xyxy,
-            scores=confs.astype(np.float32),
-            score_threshold=float(self.conf),
-            nms_threshold=float(self.iou),
+        xywh = np.column_stack(
+            (xyxy[:, 0], xyxy[:, 1], xyxy[:, 2] - xyxy[:, 0], xyxy[:, 3] - xyxy[:, 1])
         )
-        
-        if len(keep) > 0:
-            keep = np.asarray(keep).flatten()
+        keep = []
+        for class_id in np.unique(labels):
+            class_indices = np.flatnonzero(labels == class_id)
+            class_keep = cv2.dnn.NMSBoxes(
+                bboxes=xywh[class_indices].tolist(),
+                scores=confs[class_indices].astype(np.float32).tolist(),
+                score_threshold=float(self.conf),
+                nms_threshold=float(self.iou),
+            )
+            if len(class_keep) > 0:
+                keep.extend(class_indices[np.asarray(class_keep).flatten()].tolist())
+
+        if keep:
+            keep = np.asarray(keep, dtype=np.int64)
             xyxy = xyxy[keep]
             confs = confs[keep]
             labels = labels[keep]
@@ -102,8 +111,11 @@ class OnnxPostprocessor:
         pred = output[0]
         if pred.ndim == 3:
             pred = pred[0]
-            
-        if pred.shape[0] in (6, 7) and pred.shape[-1] not in (6, 7):
+
+        if pred.ndim != 2 or pred.shape[1] < 6:
+            return self._empty()
+
+        if pred.shape[0] in (6, 7) and pred.shape[1] not in (6, 7):
             pred = pred.T
 
         xyxy = pred[:, :4].astype(np.float32)

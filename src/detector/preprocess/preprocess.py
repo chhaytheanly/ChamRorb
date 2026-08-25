@@ -110,14 +110,12 @@ class OnnxPreprocessor:
             rgb, top, bottom, left, right, cv2.BORDER_CONSTANT, value=114
         )
 
-        # CHW -> NCHW
         blob = rgb.transpose(2, 0, 1)[np.newaxis, ...].astype(np.float32)
         if needs_div_255:
             blob /= 255.0
             
         return blob, scale, pad_x, pad_y
 
-    # Return the actual coordinates of the bounding boxes in the original image space
     def unletterbox(self, xyxy: np.ndarray, scale: float, pad_x: float, pad_y: float) -> np.ndarray:
         if xyxy.size == 0:
             return xyxy
