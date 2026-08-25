@@ -3,20 +3,36 @@ import { WebSocketService } from "./modules/websocket";
 import { RedisService } from "./modules/services/redis.service";
 import { printColors } from "./utils/color";
 
-const PORT = process.env.PORT || 3000;
+class Server {
+  constructor() {}
 
-console.log(`${printColors.YELLOW}            =============================== ${printColors.RESET}`);
-console.log(`${printColors.YELLOW}           ||  API Server is starting...  || ${printColors.RESET}`);
-console.log(`${printColors.YELLOW}            =============================== ${printColors.RESET}`);
+  async start() {
+    const PORT = process.env.PORT || 3000;
 
-const { default: app } = await import("./app");
+    console.log(
+      `${printColors.YELLOW}            =============================== ${printColors.RESET}`,
+    );
+    console.log(
+      `${printColors.YELLOW}           ||  API Server is starting...  || ${printColors.RESET}`,
+    );
+    console.log(
+      `${printColors.YELLOW}            =============================== ${printColors.RESET}`,
+    );
 
-const server = http.createServer(app);
+    const { default: app } = await import("./app");
 
-WebSocketService.initialize(server);
+    const server = http.createServer(app);
 
-console.log(`${printColors.GREEN}[INFO]: ${printColors.RESET} Server is running on ${printColors.RESET} ${printColors.BLUE}http://localhost:${PORT}${printColors.RESET}`);
+    WebSocketService.initialize(server);
 
-server.listen(PORT, async () => {
-  await RedisService.initialize();
-});
+    console.log(
+      `${printColors.GREEN}[INFO]: ${printColors.RESET} Server is running on ${printColors.RESET} ${printColors.BLUE}http://localhost:${PORT}${printColors.RESET}`,
+    );
+
+    server.listen(PORT, async () => {
+      await RedisService.initialize();
+    });
+  }
+}
+
+export const server = new Server();
