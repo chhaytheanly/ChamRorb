@@ -118,7 +118,7 @@ class OnnxEngine(BaseEngine):
         return dict(self._names) if self._names else {}
 
     def infer(self, frame: np.ndarray):
-        decode_func = self.postprocessor.decode_end2end if self._is_e2e else self.postprocessor.decode
+        decode_func = self.postprocessor.decode 
         
         input_shape = self.session.get_inputs()[0].shape
         supports_batching = (len(input_shape) == 4 and not isinstance(input_shape[0], int))

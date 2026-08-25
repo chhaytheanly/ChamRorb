@@ -47,10 +47,24 @@ class OnnxPostprocessor:
         return 1.0 / (1.0 + np.exp(-np.clip(x, -500, 500)))
 
     def decode(self, output: np.ndarray) -> tuple:
-        pred = output[0]
-        if pred.shape[0] < pred.shape[1]:
+        pred = np.squeeze(output)
+        if pred.ndim == 1:
+            return self._empty()
+        
+        if pred.shape[0] < pred.shape[1] and pred.shape[0] < 300:
             pred = pred.T
+        is_end2end = False
+        if pred.shape[1] <= 10:
+            last_col = pred[:, -1]
+            if np.all(last_col == np.floor(last_col)):
+                is_end2end = True
 
+        if is_end2end:
+            return self._process_end2end(pred)
+        else:
+            return self._process_raw(pred)
+
+    def _process_raw(self, pred: np.ndarray) -> tuple:
         boxes_xywh = pred[:, :4]
         cls_scores = pred[:, 4:]
 
@@ -63,20 +77,30 @@ class OnnxPostprocessor:
             confs = scores[np.arange(scores.shape[0]), labels]
 
         mask = confs >= self.conf
-        boxes_xywh = boxes_xywh[mask]
-        confs = confs[mask]
-        labels = labels[mask]
+        boxes_xywh, confs, labels = boxes_xywh[mask], confs[mask], labels[mask]
 
         if boxes_xywh.shape[0] == 0:
-            return (
-                np.zeros((0, 4), dtype=np.float32),
-                np.zeros((0,), dtype=np.float32),
-                np.zeros((0,), dtype=np.int64),
-            )
+            return self._empty()
 
         cx, cy, w, h = boxes_xywh[:, 0], boxes_xywh[:, 1], boxes_xywh[:, 2], boxes_xywh[:, 3]
         xyxy = np.stack([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], axis=1).astype(np.float32)
 
+        return self._apply_nms_and_limit(xyxy, confs, labels)
+
+    def _process_end2end(self, pred: np.ndarray) -> tuple:
+        xyxy = pred[:, :4].astype(np.float32)
+        confs = pred[:, 4].astype(np.float32)  # NO SIGMOID! Already probabilities
+        labels = pred[:, 5].astype(np.int64) if pred.shape[1] > 5 else np.zeros(pred.shape[0], dtype=np.int64)
+
+        mask = confs >= self.conf
+        xyxy, confs, labels = xyxy[mask], confs[mask], labels[mask]
+
+        if xyxy.shape[0] == 0:
+            return self._empty()
+
+        return self._apply_nms_and_limit(xyxy, confs, labels)
+
+    def _apply_nms_and_limit(self, xyxy, confs, labels):
         keep = cv2.dnn.NMSBoxes(
             bboxes=xyxy,
             scores=confs.astype(np.float32),
@@ -86,42 +110,17 @@ class OnnxPostprocessor:
         
         if len(keep) > 0:
             keep = np.asarray(keep).flatten()
-            xyxy = xyxy[keep]
-            confs = confs[keep]
-            labels = labels[keep]
-
-        if xyxy.shape[0] > self.max_det:
-            order = np.argsort(-confs)[: self.max_det]
-            xyxy = xyxy[order]
-            confs = confs[order]
-            labels = labels[order]
-
-        return xyxy, confs.astype(np.float32), labels.astype(np.int64)
-
-    def decode_end2end(self, output: np.ndarray) -> tuple:
-        pred = output[0]
-        if pred.ndim == 3:
-            pred = pred[0]
-            
-        if pred.shape[0] in (6, 7) and pred.shape[-1] not in (6, 7):
-            pred = pred.T
-
-        xyxy = pred[:, :4].astype(np.float32)
-        confs = pred[:, 4].astype(np.float32)
-        labels = pred[:, 5].astype(np.int64) if pred.shape[1] > 5 else np.zeros(pred.shape[0], dtype=np.int64)
-
-        mask = confs >= self.conf
-        xyxy, confs, labels = xyxy[mask], confs[mask], labels[mask]
-
-        if xyxy.shape[0] == 0:
-            return (
-                np.zeros((0, 4), dtype=np.float32),
-                np.zeros((0,), dtype=np.float32),
-                np.zeros((0,), dtype=np.int64),
-            )
+            xyxy, confs, labels = xyxy[keep], confs[keep], labels[keep]
 
         if xyxy.shape[0] > self.max_det:
             order = np.argsort(-confs)[: self.max_det]
             xyxy, confs, labels = xyxy[order], confs[order], labels[order]
 
         return xyxy, confs.astype(np.float32), labels.astype(np.int64)
+
+    def _empty(self):
+        return (
+            np.zeros((0, 4), dtype=np.float32),
+            np.zeros((0,), dtype=np.float32),
+            np.zeros((0,), dtype=np.int64),
+        )

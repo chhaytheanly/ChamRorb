@@ -1,4 +1,4 @@
-model: yolov26m.onnx
+model: yolov11s-customize.onnx
 engine: onnx
 device: cuda:0
 task: detect
