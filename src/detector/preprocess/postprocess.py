@@ -137,3 +137,30 @@ class OnnxPostprocessor:
             xyxy, confs, labels = xyxy[order], confs[order], labels[order]
 
         return xyxy, confs.astype(np.float32), labels.astype(np.int64)
+
+    def decode_rtdetr(self, output: np.ndarray, input_w: int, input_h: int) -> tuple:
+        pred = output[0]
+        if pred.ndim == 3:
+            pred = pred[0]
+        if pred.ndim != 2 or pred.shape[1] < 6:
+            return self._empty()
+
+        cx, cy, width, height = pred[:, :4].T
+        xyxy = np.stack(
+            [
+                (cx - width / 2) * input_w,
+                (cy - height / 2) * input_h,
+                (cx + width / 2) * input_w,
+                (cy + height / 2) * input_h,
+            ],
+            axis=1,
+        ).astype(np.float32)
+        confs = pred[:, 4].astype(np.float32)
+        labels = pred[:, 5].astype(np.int64)
+
+        mask = confs >= self.conf
+        xyxy, confs, labels = xyxy[mask], confs[mask], labels[mask]
+        if xyxy.shape[0] > self.max_det:
+            order = np.argsort(-confs)[: self.max_det]
+            xyxy, confs, labels = xyxy[order], confs[order], labels[order]
+        return xyxy, confs, labels

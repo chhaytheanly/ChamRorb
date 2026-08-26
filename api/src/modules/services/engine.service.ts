@@ -3,7 +3,8 @@ import path from "path";
 import { parse, stringify } from "yaml";
 import { RedisService } from "./redis.service";
 
-const CONFIG_DIR = process.env.CONFIG_DIR || path.resolve(process.cwd(), "..", "src/configs");
+const CONFIG_DIR =
+  process.env.CONFIG_DIR || path.resolve(process.cwd(), "..", "src/configs");
 const MODELS_DIR = path.resolve(process.cwd(), "..", "models");
 
 type FieldRule = {
@@ -16,8 +17,12 @@ type FieldRule = {
 const CONFIG_SCHEMA: Record<string, Record<string, FieldRule>> = {
   detector: {
     model: { type: "string" },
-    engine: { type: "string", enum: ["ultralytics", "fasterrcnn"] },
+    engine: {
+      type: "string",
+      enum: ["onnx", "tensorrt", "ultralytics", "fasterrcnn"],
+    },
     device: { type: "string" },
+    model_type: { type: "string", enum: ["auto", "yolo", "rtdetr"] },
     task: { type: "string", enum: ["detect", "obb"] },
     confidence: { type: "number", min: 0, max: 1 },
     iou_threshold: { type: "number", min: 0, max: 1 },
@@ -83,7 +88,7 @@ export class EngineService {
       const files = fs.readdirSync(MODELS_DIR);
       const extensions = [".pt", ".onnx", ".pth", ".bin", ".h5", ".pb"];
       const modelFiles = files.filter((file) =>
-        extensions.some((ext) => file.toLowerCase().endsWith(ext))
+        extensions.some((ext) => file.toLowerCase().endsWith(ext)),
       );
 
       if (modelFiles.length > 0 && schema.detector?.model) {
@@ -99,7 +104,7 @@ export class EngineService {
     const files = fs.readdirSync(MODELS_DIR);
     const extensions = [".pt", ".onnx", ".pth", ".bin", ".h5", ".pb"];
     const modelFiles = files.filter((file) =>
-      extensions.some((ext) => file.toLowerCase().endsWith(ext))
+      extensions.some((ext) => file.toLowerCase().endsWith(ext)),
     );
 
     return modelFiles.sort();
@@ -122,7 +127,7 @@ export class EngineService {
     fs.writeFileSync(filePath, stringify(merged), "utf8");
 
     RedisService.publishEngineTuned(section, patch).catch((err) =>
-      console.error("Failed to publish engine tune:", err)
+      console.error("Failed to publish engine tune:", err),
     );
 
     return merged;
@@ -157,7 +162,9 @@ export class EngineService {
           throw new Error(`Field '${key}' must be a string`);
         }
         if (rule.enum && !rule.enum.includes(value)) {
-          throw new Error(`Field '${key}' must be one of: ${rule.enum.join(", ")}`);
+          throw new Error(
+            `Field '${key}' must be one of: ${rule.enum.join(", ")}`,
+          );
         }
       } else if (rule.type === "bool") {
         if (typeof value !== "boolean") {

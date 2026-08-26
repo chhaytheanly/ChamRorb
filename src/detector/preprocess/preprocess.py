@@ -63,10 +63,11 @@ class Preprocessor:
         return frame
 
 class OnnxPreprocessor:
-    def __init__(self, target_h: int, target_w: int, dynamic_size: bool = False):
+    def __init__(self, target_h: int, target_w: int, dynamic_size: bool = False, model_type: str = "yolo"):
         self.target_h = target_h
         self.target_w = target_w
         self.dynamic_size = dynamic_size
+        self.model_type = model_type
         
     def update_size(self, h: int, w: int):
         self.target_h = h
@@ -93,6 +94,13 @@ class OnnxPreprocessor:
             
         h, w = rgb.shape[:2]
         target_h, target_w = self.target_h, self.target_w
+
+        if self.model_type == "rtdetr":
+            rgb = cv2.resize(rgb, (target_w, target_h), interpolation=cv2.INTER_LINEAR)
+            blob = rgb.transpose(2, 0, 1)[np.newaxis, ...].astype(np.float32)
+            if needs_div_255:
+                blob /= 255.0
+            return blob, (target_w / w, target_h / h), 0.0, 0.0
         
         scale = min(target_w / w, target_h / h)
         new_w, new_h = int(round(w * scale)), int(round(h * scale))
@@ -119,5 +127,9 @@ class OnnxPreprocessor:
     def unletterbox(self, xyxy: np.ndarray, scale: float, pad_x: float, pad_y: float) -> np.ndarray:
         if xyxy.size == 0:
             return xyxy
-        xyxy = (xyxy - np.array([pad_x, pad_y, pad_x, pad_y])) / scale
+        if isinstance(scale, tuple):
+            scale_x, scale_y = scale
+            xyxy = xyxy / np.array([scale_x, scale_y, scale_x, scale_y])
+        else:
+            xyxy = (xyxy - np.array([pad_x, pad_y, pad_x, pad_y])) / scale
         return xyxy

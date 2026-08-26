@@ -51,6 +51,7 @@ class OnnxEngine(BaseEngine):
         self.conf = kwargs.get("confidence", 0.6)
         self.iou = kwargs.get("iou_threshold", 0.45)
         self.img_size = kwargs.get("img_size", 640)
+        self.model_type = kwargs.get("model_type", "auto")
         self.max_det = kwargs.get("max_det", 300)
 
         providers = self._build_providers(requested_device)
@@ -83,7 +84,22 @@ class OnnxEngine(BaseEngine):
         self.postprocessor = OnnxPostprocessor(self.conf, self.iou, self.max_det)
         
         self._names = self._load_names_from_metadata()
+        self.model_type = self._detect_model_type()
+        self.preprocessor.model_type = self.model_type
         self._is_e2e = self._check_end2end()
+
+    def _detect_model_type(self) -> str:
+        if self.model_type != "auto":
+            return self.model_type
+        try:
+            metadata = self.session.get_modelmeta().custom_metadata_map
+            head = metadata.get("head", "").lower()
+            description = metadata.get("description", "").lower()
+            if "rtdetr" in head or "rtdetr" in description or "rt-detr" in description:
+                return "rtdetr"
+        except Exception:
+            pass
+        return "yolo"
 
     def _load_names_from_metadata(self) -> dict:
         try:
@@ -123,7 +139,12 @@ class OnnxEngine(BaseEngine):
         return dict(self._names) if self._names else {}
 
     def infer(self, frame: np.ndarray):
-        decode_func = self.postprocessor.decode_end2end if self._is_e2e else self.postprocessor.decode
+        if self.model_type == "rtdetr":
+            decode_func = lambda output: self.postprocessor.decode_rtdetr(
+                output, self.input_w, self.input_h
+            )
+        else:
+            decode_func = self.postprocessor.decode_end2end if self._is_e2e else self.postprocessor.decode
         
         input_shape = self.session.get_inputs()[0].shape
         supports_batching = (len(input_shape) == 4 and not isinstance(input_shape[0], int))

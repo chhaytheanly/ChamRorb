@@ -5,3 +5,4 @@
 -model: yolov11m.onnx imgz: 640
 -model: yolo11n-customize.onnx imgz: 640
 
+The rest is intented to be 640 of imgz

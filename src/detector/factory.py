@@ -49,6 +49,7 @@ def build_detector(config: Union[str, DetectorConfig] = "src/configs/detector.ya
             iou_threshold=cfg.iou_threshold,
             img_size=cfg.img_size,
             device=cfg.device,
+            model_type=cfg.model_type,
         )
     else:
         from src.detector.engine.fasterrcnn import FasterRCNNEngine
@@ -57,6 +58,7 @@ def build_detector(config: Union[str, DetectorConfig] = "src/configs/detector.ya
             confidence=cfg.confidence,
             iou_threshold=cfg.iou_threshold,
             img_size=cfg.img_size,
+            model_type=cfg.model_type,
         )
 
     detector = Detector(cfg, engine)
