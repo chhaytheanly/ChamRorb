@@ -1,5 +1,5 @@
 import torch
-from ultralytics import YOLO
+from ultralytics import RTDETR, YOLO
 from .base import BaseEngine
 
 
@@ -10,7 +10,10 @@ class UltralyticsEngine(BaseEngine):
         if requested_device != "cpu" and not torch.cuda.is_available():
             requested_device = "cpu"
         self.device = requested_device
-        self.model = YOLO(model_path)
+        model_type = kwargs.get("model_type", "auto")
+        if model_type == "auto":
+            model_type = "rtdetr" if "rtdetr" in str(model_path).lower() or "rt_detr" in str(model_path).lower() else "yolo"
+        self.model = RTDETR(model_path) if model_type == "rtdetr" else YOLO(model_path)
         self.conf = kwargs.get("confidence", 0.6)
         self.iou = kwargs.get("iou_threshold", 0.45)
         self.img_size = kwargs.get("img_size", 0)

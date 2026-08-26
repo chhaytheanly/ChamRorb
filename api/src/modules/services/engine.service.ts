@@ -22,6 +22,7 @@ const CONFIG_SCHEMA: Record<string, Record<string, FieldRule>> = {
       enum: ["onnx", "tensorrt", "ultralytics", "fasterrcnn"],
     },
     device: { type: "string" },
+    model_type: { type: "string", enum: ["auto", "yolo", "rtdetr"] },
     task: { type: "string", enum: ["detect", "obb"] },
     confidence: { type: "number", min: 0, max: 1 },
     iou_threshold: { type: "number", min: 0, max: 1 },
