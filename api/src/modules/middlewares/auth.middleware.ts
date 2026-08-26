@@ -33,7 +33,12 @@ export const authenticateAdmin = (
   try {
     const decoded = jwtService.verifyToken(token) as User;
 
-    if (decoded.role.name !== "admin") {
+    if (typeof decoded.role === "string") {
+      if (decoded.role !== "admin") {
+        res.status(403).json({ message: "Access denied. Admin role required." });
+        return;
+      }
+    } else if (decoded.role.name !== "admin") {
       res.status(403).json({ message: "Access denied. Admin role required." });
       return;
     }

@@ -6,15 +6,30 @@ import bcrypt from "bcryptjs";
  */
 
 const ROLES = [
-  { name: "admin", description: "Full access to all features" },
-  { name: "operator", description: "Can view and manage sessions" },
-  { name: "viewer", description: "Read-only access" },
+  { id: "1", name: "admin", description: "Full access to all features" },
+  { id: "2", name: "operator", description: "Can view and manage sessions" },
+  { id: "3", name: "viewer", description: "Read-only access" },
 ] as const;
 
 const USERS = [
-  { username: "admin", email: "admin@aifarm.io", password: "admin123", role: "admin" },
-  { username: "tech", email: "tech@aifarm.io", password: "tech123", role: "operator" },
-  { username: "guest", email: "guest@aifarm.io", password: "guest123", role: "viewer" },
+  {
+    username: "chhaytheanly",
+    email: "chhaythean@aifarm.io",
+    password: "admin123",
+    role: "admin",
+  },
+  {
+    username: "tech",
+    email: "tech@aifarm.io",
+    password: "tech123",
+    role: "operator",
+  },
+  {
+    username: "guest",
+    email: "guest@aifarm.io",
+    password: "guest123",
+    role: "viewer",
+  },
 ] as const;
 
 async function seed() {
@@ -35,7 +50,9 @@ async function seed() {
   for (const user of USERS) {
     const roleId = roleMap[user.role];
     if (!roleId) {
-      console.warn(`  Skipping user "${user.username}": role "${user.role}" not found`);
+      console.warn(
+        `  Skipping user "${user.username}": role "${user.role}" not found`,
+      );
       continue;
     }
 
@@ -44,7 +61,12 @@ async function seed() {
     await prisma.user.upsert({
       where: { email: user.email },
       update: { username: user.username, password: hashed, roleId },
-      create: { username: user.username, email: user.email, password: hashed, roleId },
+      create: {
+        username: user.username,
+        email: user.email,
+        password: hashed,
+        roleId,
+      },
     });
     console.log(`  User "${user.username}" (${user.email}) ready`);
   }

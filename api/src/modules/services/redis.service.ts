@@ -15,17 +15,19 @@ export class RedisService {
 
   static async initialize() {
     this.publisher.on("error", (err) =>
-      console.error("Redis Publisher Error:", err)
+      console.error("Redis Publisher Error:", err),
     );
 
     this.subscriber.on("error", (err) =>
-      console.error("Redis Subscriber Error:", err)
+      console.error("Redis Subscriber Error:", err),
     );
 
     await this.publisher.connect();
     await this.subscriber.connect();
 
-    console.log(`${printColors.GREEN}[INFO]: ${printColors.RESET} Connected to Redis Pub|Sub channels ${printColors.RESET} ${printColors.BLUE}${this.EVENT_CHANNEL}${printColors.RESET} and ${printColors.BLUE}${this.CONTROL_CHANNEL}${printColors.RESET}`);
+    console.log(
+      `${printColors.GREEN}[INFO]: ${printColors.RESET} Connected to Redis Pub|Sub channels ${printColors.RESET} ${printColors.BLUE}${this.EVENT_CHANNEL}${printColors.RESET} and ${printColors.BLUE}${this.CONTROL_CHANNEL}${printColors.RESET}`,
+    );
 
     await this.subscriber.subscribe(this.EVENT_CHANNEL, async (message) => {
       try {
@@ -63,20 +65,14 @@ export class RedisService {
     });
   }
 
-  static async publishSessionStarted(
-    sessionId: string,
-    name: string
-  ) {
+  static async publishSessionStarted(sessionId: string, name: string) {
     const event = {
       type: "session_started",
       sessionId,
       name,
     };
 
-    await this.publisher.publish(
-      this.CONTROL_CHANNEL,
-      JSON.stringify(event)
-    );
+    await this.publisher.publish(this.CONTROL_CHANNEL, JSON.stringify(event));
 
     console.log("Published:", event);
   }
@@ -87,10 +83,7 @@ export class RedisService {
       sessionId,
     };
 
-    await this.publisher.publish(
-      this.CONTROL_CHANNEL,
-      JSON.stringify(event)
-    );
+    await this.publisher.publish(this.CONTROL_CHANNEL, JSON.stringify(event));
 
     console.log("Published:", event);
   }
@@ -103,12 +96,7 @@ export class RedisService {
       timestamp: Date.now(),
     };
 
-    await this.publisher.publish(
-      this.CONTROL_CHANNEL,
-      JSON.stringify(event)
-    );
-
-    console.log("Published engine tune:", event);
+    await this.publisher.publish(this.CONTROL_CHANNEL, JSON.stringify(event));
   }
 
   static async close() {
