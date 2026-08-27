@@ -20,11 +20,22 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { Product } from "@/types";
+
+const NONE = "none";
 
 const createSchema = (t: (key: string) => string) =>
   z.object({
     name: z.string().min(1, t('sessionDialog.validationNameRequired')).max(100),
     operator: z.string().max(100).optional(),
+    productId: z.string().optional(),
   });
 
 type FormValues = z.infer<ReturnType<typeof createSchema>>;
@@ -34,6 +45,7 @@ interface SessionDialogProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (data: FormValues) => void;
   loading?: boolean;
+  products?: Product[];
 }
 
 export function SessionDialog({
@@ -41,17 +53,21 @@ export function SessionDialog({
   onOpenChange,
   onSubmit,
   loading = false,
+  products = [],
 }: SessionDialogProps) {
   const { t } = useTranslation();
   const schema = createSchema(t);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", operator: "" },
+    defaultValues: { name: "", operator: "", productId: NONE },
   });
 
   function handleSubmit(values: FormValues) {
-    onSubmit(values);
+    onSubmit({
+      ...values,
+      productId: values.productId === NONE ? undefined : values.productId,
+    });
     form.reset();
   }
 
@@ -103,6 +119,37 @@ export function SessionDialog({
                   <FormControl>
                     <Input placeholder={t('sessionDialog.operatorPlaceholder')} {...field} />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="productId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    {t('sessionDialog.productLabel')}{" "}
+                    <span className="text-muted-foreground font-normal">
+                      {t('sessionDialog.optionalLabel')}
+                    </span>
+                  </FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value || NONE}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={t('sessionDialog.productPlaceholder')} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value={NONE}>{t('sessionDialog.productNone')}</SelectItem>
+                      {products.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name} ({p.sku})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}

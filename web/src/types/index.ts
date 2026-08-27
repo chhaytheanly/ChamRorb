@@ -2,6 +2,12 @@ import type { jsPDF } from "jspdf";
 
 export type SessionStatus = "running" | "stopped";
 
+export interface ProductSummary {
+  id: string;
+  sku: string;
+  name: string;
+}
+
 export interface Session {
   id: string;
   name: string;
@@ -10,6 +16,8 @@ export interface Session {
   startTime: string;
   endTime: string | null;
   totalCount: number;
+  productId: string | null;
+  product?: ProductSummary | null;
 }
 
 export interface SessionDetail extends Session {
@@ -52,6 +60,13 @@ export interface WsCountEvent {
   y2?: number;
 }
 
+export interface WsStockEvent {
+  type: "stock_updated";
+  productId?: string;
+  moveType?: "IN" | "OUT";
+  quantity?: number;
+}
+
 export interface WsHealthEvent {
   type: "health";
   fps: number;
@@ -61,15 +76,49 @@ export interface WsHealthEvent {
   sessionId?: string;
 }
 
-export type WsEvent = WsCountEvent | WsHealthEvent;
+export type WsEvent = WsCountEvent | WsHealthEvent | WsStockEvent;
 
 export interface StartSessionBody {
   name: string;
   operator?: string;
+  productId?: string;
 }
 
 export interface StopSessionBody {
   sessionId: string;
+}
+
+export interface Product {
+  id: string;
+  sku: string;
+  name: string;
+  unit: string;
+  minStock: number;
+  currentStock: number;
+  createdAt: string;
+}
+
+export type StockMoveType = "IN" | "OUT";
+
+export type StockMoveSource = "manual" | "session";
+
+export interface StockMove {
+  id: string;
+  productId: string;
+  type: StockMoveType;
+  quantity: number;
+  source: StockMoveSource;
+  reason: string | null;
+  operatorId: string | null;
+  sessionId: string | null;
+  timestamp: string;
+  product: ProductSummary & { unit: string };
+}
+
+export interface StockMoveBody {
+  productId: string;
+  quantity: number;
+  reason?: string;
 }
 
 export interface LiveState {

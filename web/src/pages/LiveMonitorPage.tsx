@@ -25,6 +25,7 @@ import {
   useStartSession,
   useStopSession,
 } from "@/hooks/useSessions";
+import { useProducts } from "@/hooks/useStock";
 import { cn } from "@/lib/utils";
 import type { WsCountEvent } from "@/types";
 import { sessionApi } from "@/services/session";
@@ -106,6 +107,7 @@ export default function LiveMonitorPage() {
   const { connected, lastHealth, recentEvents } =
     useWebSocket();
   const { data: sessions } = useSessions();
+  const { data: products } = useProducts();
   const startSession = useStartSession();
   const stopSession = useStopSession();
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -308,9 +310,10 @@ export default function LiveMonitorPage() {
         open={startOpen}
         onOpenChange={setStartOpen}
         loading={startSession.isPending}
+        products={products ?? []}
         onSubmit={(data) => {
           startSession.mutate(
-            { name: data.name, operator: data.operator },
+            { name: data.name, operator: data.operator, productId: data.productId },
             { onSuccess: () => setStartOpen(false) }
           );
         }}

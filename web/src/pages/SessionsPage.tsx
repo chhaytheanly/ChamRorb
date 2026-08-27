@@ -62,6 +62,7 @@ import {
 } from "@/hooks/useSessions";
 import type { Session } from "@/types";
 import { exportRowsToPdf } from "@/services/pdf";
+import { useProducts } from "@/hooks/useStock";
 
 const col = createColumnHelper<Session>();
 
@@ -73,6 +74,7 @@ function duration(start: string, end: string | null) {
 export default function SessionsPage() {
   const { t } = useTranslation();
   const { data: sessions, isLoading, isError } = useSessions();
+  const { data: products } = useProducts();
   const startSession = useStartSession();
   const stopSession = useStopSession();
   const deleteSession = useDeleteSession();
@@ -485,14 +487,14 @@ export default function SessionsPage() {
         open={startOpen}
         onOpenChange={setStartOpen}
         loading={startSession.isPending}
+        products={products ?? []}
         onSubmit={(data) => {
           startSession.mutate(
-            { name: data.name, operator: data.operator },
+            { name: data.name, operator: data.operator, productId: data.productId },
             { onSuccess: () => setStartOpen(false) }
           );
         }}
       />
-
       <ConfirmDialog
         open={!!stopTarget}
         onOpenChange={(o) => !o && setStopTarget(null)}

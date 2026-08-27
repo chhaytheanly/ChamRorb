@@ -1,6 +1,8 @@
 import express from "express";
 import { SessionService } from "../services/session.service";
 import { RedisService } from "../services/redis.service";
+import { StockService } from "../services/stock.service";
+import { WebSocketService } from "../websocket";
 
 
 const router = express.Router();
@@ -16,8 +18,8 @@ router.get("/", async (req, res) => {
 
 router.post("/start", async (req, res) => {
   try {
-    const { name, operator } = req.body;
-    const session = await SessionService.createSession(name, operator);
+    const { name, operator, productId } = req.body;
+    const session = await SessionService.createSession(name, operator, productId);
     
     await RedisService.publishSessionStarted(session.id, session.name);
     
@@ -31,6 +33,27 @@ router.post("/stop", async (req, res) => {
   try {
     const { sessionId } = req.body;
     const session = await SessionService.stopSession(sessionId);
+
+    if (session.productId && session.totalCount > 0) {
+      try {
+        await StockService.recordMove({
+          productId: session.productId,
+          type: "IN",
+          quantity: session.totalCount,
+          source: "session",
+          reason: `Auto stock-in from session "${session.name}"`,
+          sessionId: session.id,
+        });
+        WebSocketService.broadcast({
+          type: "stock_updated",
+          productId: session.productId,
+          moveType: "IN",
+          quantity: session.totalCount,
+        });
+      } catch (err) {
+        console.error("Auto stock-in failed:", err);
+      }
+    }
 
     await RedisService.publishSessionStopped(sessionId);
     
