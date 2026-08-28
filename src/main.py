@@ -19,7 +19,7 @@ from src.utils.logger import setup_logger
 from src.state.runtime import RuntimeState
 from src.events.publisher import RedisPublisher
 from src.camera.factory import create_camera
-from src.camera.camera_stream import start_stream_server
+from src.camera.stream_server import VideoStreamServer
 from src.workers.camera_worker import CameraWorker
 from src.workers.inference_worker import InferenceWorker
 from src.workers.stream_worker import StreamWorker
@@ -94,7 +94,8 @@ def main():
     runtime = RuntimeState()
     publisher = RedisPublisher()
 
-    start_stream_server(port=8081)
+    video_stream = VideoStreamServer(runtime)
+    video_stream.start()
     
     if hasattr(counter, 'publisher') is False:
         counter.publisher = publisher

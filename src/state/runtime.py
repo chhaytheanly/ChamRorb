@@ -29,6 +29,7 @@ class RuntimeState:
         self.raw_frame = None
         self.annotated_frame = None
         self.latest_frame = None
+        self._stream_event = threading.Event()
         self.redis_host = "localhost"
         self.redis_port = 6379
 
@@ -155,16 +156,27 @@ class RuntimeState:
         with self.lock:
             if self.annotated_frame is None: 
                 return None
-            return self.annotated_frame.copy()
+            return self.annotated_frame
         
     def set_annotated_frame(self, frame):
         with self.lock:
-            self.annotated_frame = frame.copy()
+            self.annotated_frame = frame
         
     def set_latest_frame(self, frame_bytes):
         with self.lock:
             self.latest_frame = frame_bytes
-            
+        self._stream_event.set()
+
     def get_latest_frame(self):
         with self.lock:
             return self.latest_frame
+
+    def wait_for_new_stream_frame(self, seen=None, timeout=None):
+        if not self._stream_event.wait(timeout):
+            return None
+        self._stream_event.clear()
+        with self.lock:
+            frame = self.latest_frame
+            if seen is not None and frame is seen:
+                return None
+            return frame
