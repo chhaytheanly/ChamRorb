@@ -19,6 +19,7 @@ import { SessionDialog } from "@/components/common/SessionDialog";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import VideoWsStream from "@/components/video/VideoWsStream";
 import { useWebSocket } from "@/providers/WebSocketProvider";
 import {
   useSessions,
@@ -38,11 +39,7 @@ function CameraFeed({ active }: { active: boolean }) {
         <>
           <div className="absolute inset-0 bg-zinc-900 flex items-center justify-center">
             {active ? (
-              <img
-                src="/stream"
-                alt="Live camera"
-                className="w-full h-full object-contain"
-              />
+              <VideoWsStream className="w-full h-full object-contain" />
             ) : (
               <div className="text-center space-y-3">
                 <Camera className="h-12 w-12 text-zinc-600 mx-auto" />

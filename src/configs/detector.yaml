@@ -1,4 +1,4 @@
-model: yolo11gedm_v1.onnx
+model: sota_yolo_v1.onnx
 engine: onnx
 model_type: auto
 device: cuda:0

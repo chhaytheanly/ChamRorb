@@ -20,6 +20,7 @@ dependencies = [
     "supervision>=0.25.1",
     "trackers>=2.5.0",
     "requests>=2.34.2",
+    "websockets>=14.0",
 ]
 
 [project.optional-dependencies]
