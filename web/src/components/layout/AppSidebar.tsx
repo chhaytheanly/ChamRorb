@@ -20,7 +20,7 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { LayoutDashboard, List, Activity, ShieldAlert, HeartPulse, Settings, LogOut } from "lucide-react"
+import { LayoutDashboard, List, Activity, ShieldAlert, HeartPulse, Settings, LogOut, Package, ArrowLeftRight } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import { useAuth } from "@/providers/AuthProvider"
 
@@ -29,6 +29,8 @@ const navItems = [
   { titleKey: "sidebar.sessions", url: "/sessions", icon: List },
   { titleKey: "sidebar.liveMonitor", url: "/live", icon: Activity },
   { titleKey: "sidebar.events", url: "/events", icon: ShieldAlert },
+  { titleKey: "sidebar.inventory", url: "/inventory", icon: Package },
+  { titleKey: "sidebar.stockMoves", url: "/stock-moves", icon: ArrowLeftRight },
   { titleKey: "sidebar.health", url: "/health", icon: HeartPulse },
   { titleKey: "sidebar.settings", url: "/settings", icon: Settings },
 ]

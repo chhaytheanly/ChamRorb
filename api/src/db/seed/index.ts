@@ -32,6 +32,79 @@ const USERS = [
   },
 ] as const;
 
+const PRODUCTS = [
+  {
+    sku: "FAS-001",
+    name: "Hex Bolt M8x25",
+    unit: "pcs",
+    minStock: 500,
+    currentStock: 2000,
+  },
+  {
+    sku: "FAS-002",
+    name: "Hex Nut M8",
+    unit: "pcs",
+    minStock: 1000,
+    currentStock: 5000,
+  },
+  {
+    sku: "FAS-003",
+    name: "Flat Washer M8",
+    unit: "pcs",
+    minStock: 1000,
+    currentStock: 10000,
+  },
+  {
+    sku: "FAS-004",
+    name: "Socket Head Cap Screw M6x20",
+    unit: "pcs",
+    minStock: 300,
+    currentStock: 1200,
+  },
+  {
+    sku: "FAS-005",
+    name: "Spring Washer M6",
+    unit: "pcs",
+    minStock: 500,
+    currentStock: 2500,
+  },
+  {
+    sku: "FAS-006",
+    name: "Nylon Insert Lock Nut M10",
+    unit: "pcs",
+    minStock: 200,
+    currentStock: 800,
+  },
+  {
+    sku: "FAS-007",
+    name: "Threaded Rod M12x1000",
+    unit: "pcs",
+    minStock: 50,
+    currentStock: 150,
+  },
+  {
+    sku: "FAS-008",
+    name: "Carriage Bolt M10x50",
+    unit: "pcs",
+    minStock: 200,
+    currentStock: 600,
+  },
+  {
+    sku: "FAS-009",
+    name: "Wood Screw 5x40",
+    unit: "pcs",
+    minStock: 1000,
+    currentStock: 3000,
+  },
+  {
+    sku: "FAS-010",
+    name: "Self-Tapping Screw 4.2x16",
+    unit: "pcs",
+    minStock: 1000,
+    currentStock: 5000,
+  },
+] as const;
+
 async function seed() {
   console.log("Seeding database...");
 
@@ -69,6 +142,26 @@ async function seed() {
       },
     });
     console.log(`  User "${user.username}" (${user.email}) ready`);
+  }
+
+  for (const product of PRODUCTS) {
+    await prisma.product.upsert({
+      where: { sku: product.sku },
+      update: {
+        name: product.name,
+        unit: product.unit,
+        minStock: product.minStock,
+        currentStock: product.currentStock,
+      },
+      create: {
+        sku: product.sku,
+        name: product.name,
+        unit: product.unit,
+        minStock: product.minStock,
+        currentStock: product.currentStock,
+      },
+    });
+    console.log(`  Product "${product.name}" (${product.sku}) ready`);
   }
 
   console.log("Seed complete.");

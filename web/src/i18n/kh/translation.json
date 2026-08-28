@@ -67,7 +67,10 @@
     "cancel": "បោះបង់",
     "starting": "កំពុងចាប់ផ្តើម...",
     "submit": "ចាប់ផ្តើមសេសស្យុង",
-    "validationNameRequired": "តម្រូវឱ្យមានឈ្មោះសេសស្យុង"
+    "validationNameRequired": "តម្រូវឱ្យមានឈ្មោះសេសស្យុង",
+    "productLabel": "ប្រូអីប៉ុក",
+    "productPlaceholder": "រើសប្រូអីប៉ុក",
+    "productNone": "គ្មានប្រូអីប៉ុក"
   },
   "statusBadge": {
     "running": "កំពុងដំណើរការ",
@@ -85,6 +88,8 @@
     "events": "ព្រឹត្តិការណ៍",
     "health": "ស្ថានភាពប្រព័ន្ធ",
     "settings": "ការកំណត់",
+    "inventory": "ឃូរីតេ",
+    "stockMoves": "ការប្រើប្រាស់ឃូរីតេ",
     "myAccount": "គណនីរបស់ខ្ញុំ",
     "logout": "ចាកចេញ",
     "user": "អ្នកប្រើប្រាស់"

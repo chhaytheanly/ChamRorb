@@ -3,6 +3,7 @@ import sessionRoutes from "./modules/routes/session.routes";
 import authRoutes from "./modules/routes/auth.routes";
 import userRoutes from "./modules/routes/user.routes";
 import engineRoutes from "./modules/routes/engine.routes";
+import stockRoutes from "./modules/routes/stock.routes";
 import { printColors } from "./utils/color";
 
 const app = express();
@@ -25,15 +26,12 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 
-/**
-* TODO: Route to be added is Stock in and Stocker out 
-* */
-
 const routes = [
   { path: "/auth", router: authRoutes },
   { path: "/users", router: userRoutes },
   { path: "/session", router: sessionRoutes },
   { path: "/engine", router: engineRoutes },
+  { path: "/stock", router: stockRoutes },
 ];
 
 for (const { path, router } of routes) {

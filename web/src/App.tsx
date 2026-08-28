@@ -8,6 +8,8 @@ import LiveMonitorPage from "@/pages/LiveMonitorPage"
 import EventsPage from "@/pages/EventsPage"
 import HealthPage from "@/pages/HealthPage"
 import SettingsPage from "@/pages/SettingsPage"
+import InventoryPage from "@/pages/InventoryPage"
+import StockMovesPage from "@/pages/StockMovesPage"
 
 function App() {
   return (
@@ -19,6 +21,8 @@ function App() {
           <Route path="/sessions" element={<SessionsPage />} />
           <Route path="/live" element={<LiveMonitorPage />} />
           <Route path="/events" element={<EventsPage />} />
+          <Route path="/inventory" element={<InventoryPage />} />
+          <Route path="/stock-moves" element={<StockMovesPage />} />
           <Route path="/health" element={<HealthPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>

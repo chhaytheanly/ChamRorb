@@ -16,9 +16,10 @@
     "typescript": "^6.0.3"
   },
   "scripts": {
-    "migrate": "bunx --bun prisma migrate dev",
+    "migrate": "bunx --bun prisma migrate reset --force",
+    "migrate:dev": "bunx --bun prisma migrate dev",
     "seed": "bun run src/db/seed/index.ts",
-    "start:dev": "bun run src/server.ts"
+    "start:dev": "bun run index.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",

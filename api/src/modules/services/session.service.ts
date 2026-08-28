@@ -3,11 +3,12 @@ import prisma from "../../db/prisma";
 
 export class SessionService {
   
-  static async createSession(name: string, operator: string) {
+  static async createSession(name: string, operator: string, productId?: string) {
     return prisma.session.create({
       data: {
         name,
         operator,
+        productId: productId || null,
       }
     });
   }
@@ -52,6 +53,9 @@ export class SessionService {
   static async listSessions() {
     return prisma.session.findMany({
       orderBy: { startTime: "desc" },
+      include: {
+        product: { select: { id: true, sku: true, name: true } },
+      },
     });
   }
 
