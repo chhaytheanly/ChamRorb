@@ -1,4 +1,4 @@
-model: sota_yolo_v1.onnx
+model: gedm_yolo11.onnx
 engine: onnx
 model_type: auto
 device: cuda:0
@@ -9,9 +9,9 @@ img_size: 640
 max_det: 300
 infer_width: 0
 infer_every: 1
-min_area: 100
-max_aspect: 4
-use_grayscale: false
+min_area: 100.0
+max_aspect: 4.0
+use_grayscale: true
 use_downscale: false
 enable_tiling: false
 tile_overlap_ratio: 0.2

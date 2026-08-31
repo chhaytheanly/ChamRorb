@@ -63,11 +63,12 @@ class Preprocessor:
         return frame
 
 class OnnxPreprocessor:
-    def __init__(self, target_h: int, target_w: int, dynamic_size: bool = False, model_type: str = "yolo"):
+    def __init__(self, target_h: int, target_w: int, dynamic_size: bool = False, model_type: str = "yolo", use_grayscale: bool = False):
         self.target_h = target_h
         self.target_w = target_w
         self.dynamic_size = dynamic_size
         self.model_type = model_type
+        self.use_grayscale = use_grayscale
         
     def update_size(self, h: int, w: int):
         self.target_h = h
@@ -91,7 +92,13 @@ class OnnxPreprocessor:
             rgb = frame[..., ::-1]  # BGR to RGB
         else: 
             rgb = frame
-            
+        
+        if self.use_grayscale == True:
+            gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+            rgb = cv2.merge([gray, gray, gray])
+        else:
+            rgb = rgb
+        
         h, w = rgb.shape[:2]
         target_h, target_w = self.target_h, self.target_w
 
