@@ -50,6 +50,7 @@ def build_detector(config: Union[str, DetectorConfig] = "src/configs/detector.ya
             img_size=cfg.img_size,
             device=cfg.device,
             model_type=cfg.model_type,
+            use_grayscale=cfg.use_grayscale,
         )
     else:
         from src.detector.engine.fasterrcnn import FasterRCNNEngine

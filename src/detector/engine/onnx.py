@@ -53,6 +53,7 @@ class OnnxEngine(BaseEngine):
         self.img_size = kwargs.get("img_size", 640)
         self.model_type = kwargs.get("model_type", "auto")
         self.max_det = kwargs.get("max_det", 300)
+        self.use_grayscale = kwargs.get("use_grayscale", False)
 
         providers = self._build_providers(requested_device)
 
@@ -80,7 +81,7 @@ class OnnxEngine(BaseEngine):
         self.input_name = self.session.get_inputs()[0].name
         self._infer_input_shape()
         
-        self.preprocessor = OnnxPreprocessor(self.input_h, self.input_w, self.dynamic_size)
+        self.preprocessor = OnnxPreprocessor(self.input_h, self.input_w, self.dynamic_size, use_grayscale=self.use_grayscale)
         self.postprocessor = OnnxPostprocessor(self.conf, self.iou, self.max_det)
         
         self._names = self._load_names_from_metadata()

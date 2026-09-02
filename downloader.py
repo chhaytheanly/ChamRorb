@@ -15,7 +15,7 @@ from src.utils.logger import setup_logger
 logger = setup_logger("Engine Brain")
 load_dotenv()
 
-REPO = "chhaytheanly/PyFarm-Jetson"  
+REPO = "chhaytheanly/ChamRorb"  
 MODEL_DIR = Path("models")
 EXTENSIONS = (".pth", ".pt", ".onnx", ".h5", ".pb", ".bin")
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
