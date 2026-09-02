@@ -15,7 +15,7 @@ graph TD
     end
 
     subgraph "Backend API (TypeScript/Bun)"
-        Pub -- WebSocket / HTTP --> API[API Server]
+        Pub -- WebSocket --> API[API Server]
         API --> DB[(Database: Prisma)]
     end
 
@@ -34,35 +34,35 @@ graph TD
 
 The Python vision engine is built for high-performance edge computing (e.g., Jetson devices). It uses a modular, worker-based architecture to process video streams, detect and track objects, and emit analytical events.
 
-*   **Cameras (`src/camera/`)**: Provides abstractions for different video input sources, including standard webcams/RTSP (`opencv.py`), depth cameras (`realsense.py`), and mock streams (`mock.py`).
-*   **Workers (`src/workers/`)**: Implements multi-threading or multi-processing to ensure the camera capture, ML inference, and stream outputs do not block each other, maximizing FPS.
-*   **Detector (`src/detector/`)**: Contains the inference engine logic. It supports pre-processing and handles the heavy lifting of running deep learning models for object detection.
-*   **Trackers (`src/trackers/`)**: Implements object tracking, primarily using `ByteTrack`, to assign persistent IDs to detected objects across frames.
-*   **Counter (`src/counter/`)**: Evaluates spatial logic to generate analytics. It supports line crossing, zone presence, and polygon regions.
-*   **Events (`src/events/`)**: Formats and publishes real-time analytics and system state changes using a publisher architecture, allowing decoupled communication with the API.
-*   **State & Configs**: Runtime configurations are managed via YAML (`src/configs/`), and internal state transitions are governed by `src/state/runtime.py`.
+- **Cameras (`src/camera/`)**: Provides abstractions for different video input sources, including standard webcams/RTSP (`opencv.py`), depth cameras (`realsense.py`), and mock streams (`mock.py`).
+- **Workers (`src/workers/`)**: Implements multi-threading or multi-processing to ensure the camera capture, ML inference, and stream outputs do not block each other, maximizing FPS.
+- **Detector (`src/detector/`)**: Contains the inference engine logic. It supports pre-processing and handles the heavy lifting of running deep learning models for object detection.
+- **Trackers (`src/trackers/`)**: Implements object tracking, primarily using `ByteTrack`, to assign persistent IDs to detected objects across frames.
+- **Counter (`src/counter/`)**: Evaluates spatial logic to generate analytics. It supports line crossing, zone presence, and polygon regions.
+- **Events (`src/events/`)**: Formats and publishes real-time analytics and system state changes using a publisher architecture, allowing decoupled communication with the API.
+- **State & Configs**: Runtime configurations are managed via YAML (`src/configs/`), and internal state transitions are governed by `src/state/runtime.py`.
 
 ## 2. Backend API (`api/`)
 
 The backend is a fast, modern API built using TypeScript and Bun, acting as the bridge between the Vision Engine's raw data and the end-user interfaces.
 
-*   **Runtime**: Powered by Bun for high-performance I/O and fast execution.
-*   **Database (`api/prisma/`)**: Uses Prisma ORM for type-safe database interactions, managing schemas for sessions, events, user auth, etc.
-*   **Modules (`api/src/modules/`)**: Organized into domain-specific modules handling business logic (e.g., querying historical events, managing configurations).
-*   **Real-time Communication**: Facilitates WebSocket connections to stream real-time bounding boxes, system health, and live statistics to the frontend.
+- **Runtime**: Powered by Bun for high-performance I/O and fast execution.
+- **Database (`api/prisma/`)**: Uses Prisma ORM for type-safe database interactions, managing schemas for sessions, events, user auth, etc.
+- **Modules (`api/src/modules/`)**: Organized into domain-specific modules handling business logic (e.g., querying historical events, managing configurations).
+- **Real-time Communication**: Facilitates WebSocket connections to stream real-time bounding boxes, system health, and live statistics to the frontend.
 
 ## 3. Web & Desktop Application (`web/`)
 
 The frontend is a responsive React application bootstrapped with Vite, designed for both browser viewing and packaged desktop interactive operations.
 
-*   **Pages (`web/src/pages/`)**: Includes specific views for operations:
-    *   `LiveMonitorPage`: Real-time streaming and interaction with the Vision Engine.
-    *   `DashboardPage`: High-level metrics and data visualization.
-    *   `EventsPage` & `SessionsPage`: Historical data analysis.
-    *   `HealthPage`: System and edge device status.
-*   **Real-time Providers (`web/src/providers/WebSocketProvider.tsx`)**: Manages stable WebSocket connections to receive live video frames, tracking metadata, and counter events directly from the API/Engine.
-*   **Services (`web/src/services/`)**: REST API clients for authentication, fetching historical data, exporting CSVs (`csv.ts`), and generating reports (`pdf.ts`).
-*   **Internationalization (`web/src/i18n/`)**: Supports multiple languages, including English and Khmer.
+- **Pages (`web/src/pages/`)**: Includes specific views for operations:
+  - `LiveMonitorPage`: Real-time streaming and interaction with the Vision Engine.
+  - `DashboardPage`: High-level metrics and data visualization.
+  - `EventsPage` & `SessionsPage`: Historical data analysis.
+  - `HealthPage`: System and edge device status.
+- **Real-time Providers (`web/src/providers/WebSocketProvider.tsx`)**: Manages stable WebSocket connections to receive live video frames, tracking metadata, and counter events directly from the API/Engine.
+- **Services (`web/src/services/`)**: REST API clients for authentication, fetching historical data, exporting CSVs (`csv.ts`), and generating reports (`pdf.ts`).
+- **Internationalization (`web/src/i18n/`)**: Supports multiple languages, including English and Khmer.
 
 ## Workflow
 

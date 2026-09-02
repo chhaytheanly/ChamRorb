@@ -13,8 +13,12 @@ class FPSCounter:
         
         if dt > 0:
             current_fps = 1.0 / dt
-            fps = current_fps if fps == 0.0 else (fps * 0.9 + current_fps * 0.1)
-        
+
+            if self.fps == 0.0:
+                self.fps = current_fps
+            else:
+                self.fps = (self.fps * (1.0 - self.alpha) + current_fps * self.alpha)
+                
         self.prev_time = curr_time
         return self.fps
 
